@@ -92,6 +92,10 @@ func (par *ParameterInfo) load(conn *Conn) error {
 	case types.TimestampLTZDTY:
 		fallthrough
 	case types.TimestampLTZ:
+		fallthrough
+	case types.VECTOR:
+		// 23.26.4 sends the scale of a VECTOR as a number with a length
+		// byte. Earlier releases send 0, which is the same byte either way
 		scale, err := session.ReadInt(2, true, true)
 		if err != nil {
 			return err
