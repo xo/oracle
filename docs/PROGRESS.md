@@ -419,3 +419,11 @@ writes it. `ErrVerbose` now writes the form of psql, with `LINE`, `^`,
 `DETAIL`, `HINT` and `CONTEXT` (`04d615c`). CI passed, and the suite passed
 on 26ai and 11g. Ken had `04d615c` tagged v0.4.1 and released on GitHub on
 2026-11-08. The `usql` session was told.
+
+The nightly CI failed on oracle-26ai from 2026-11-29, after dbmeta moved it
+from 23.26.3 to 23.26.4. 23.26.4 sends the scale of a `VECTOR` column as a
+number with a length byte, and the driver read it as one byte, so a query of
+a `VECTOR` failed. The driver now reads it as it reads the scale of a
+`NUMBER` (`454f8be`). CI passed, and the suite passed on 26ai and 23ai with
+each LOB mode. Ken had `454f8be` tagged v0.4.2 and released on GitHub on
+2026-12-02.
