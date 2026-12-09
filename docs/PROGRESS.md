@@ -438,3 +438,8 @@ PL/SQL goes in its place (`da03e35`). A lint of usql then found errors that
 the driver dropped, and each is checked now (`fef31f6`). CI passed, and the
 suite passed on 26ai with each LOB mode, 19c and 11g. Ken had `fef31f6`
 tagged v0.4.3 and released on GitHub on 2026-12-09.
+
+Ken then deleted the two files of dead code that the lint of usql found,
+`internal/types/urowid_test.go` and `internal/codec/oson/date_field.go`
+(`23151cc`). CI passed. Ken had `23151cc` tagged v0.4.4 and released on
+GitHub on 2026-12-09.
