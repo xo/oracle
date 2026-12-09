@@ -105,7 +105,7 @@ func (stmt *defaultStmt) basicWrite(exeOp int, parse, define bool) error {
 	strConv := stmt.connection.ServerStringCoder()
 	session.PutTTCFunc(0x3, 0x5E)
 	session.PutUint(exeOp, 4, true, true)
-	session.PutUint(stmt.cursorID, 2, true, true)
+	session.PutUint(stmt.cursorID, 4, true, true)
 	// the pointer of the text, which a parse sends, as python-oracledb
 	// writes it. go-ora wrote it only for a new cursor, so a statement that
 	// parsed again into the cursor of a failed run, which the server gives
@@ -358,11 +358,20 @@ func NewStmt(text string, conn *Conn) *Stmt {
 	return stmt
 }
 
+// writePars writes the values of one row of binds. SQL takes a LONG value
+// after the others, as python-oracledb writes it, and PL/SQL takes each value
+// in the order of its bind. go-ora wrote a LONG last in PL/SQL too, so the
+// server read each bind after a LONG from the place of the one before it.
 func (stmt *Stmt) writePars() error {
 	session := stmt.connection.session
 	ms := tns.NewMemorySession(nil, nil, session.SessionProperties)
+	longLast := stmt.stmtType != PLSQL
 	for _, par := range stmt.Pars {
 		if par.Flag == 0x80 {
+			continue
+		}
+		if !longLast && par.isLongType() {
+			ms.PutClr(par.BValue)
 			continue
 		}
 		if !stmt.parse && !stmt.reSendParDef && par.Direction == Output {
@@ -389,7 +398,7 @@ func (stmt *Stmt) writePars() error {
 		}
 	}
 	for _, par := range stmt.Pars {
-		if par.isLongType() {
+		if longLast && par.isLongType() {
 			ms.PutClr(par.BValue)
 		}
 	}
@@ -425,10 +434,14 @@ func (stmt *Stmt) write() error {
 			execFlag = 1
 		}
 
-		session.PutUint(stmt.cursorID, 2, true, true)
-		session.PutUint(count, 2, true, true)
-		session.PutUint(exeOf, 2, true, true)
-		session.PutUint(execFlag, 2, true, true)
+		// each is 4 bytes, as python-oracledb writes them. go-ora wrote 2,
+		// and a write cuts a number to its size, so a batch of 65,536 rows
+		// run again went as 256, and the server failed with ORA-03106,
+		// sijms/go-ora#787
+		session.PutUint(stmt.cursorID, 4, true, true)
+		session.PutUint(count, 4, true, true)
+		session.PutUint(exeOf, 4, true, true)
+		session.PutUint(execFlag, 4, true, true)
 		var err error
 		if stmt.bulkExec {
 			// take copy of parameter values
@@ -580,8 +593,11 @@ func (stmt *defaultStmt) _fetch(resultSet *ResultSet) error {
 	session := stmt.connection.session
 	session.ResetBuffer()
 	session.PutTTCFunc(3, 5)
-	session.PutInt(stmt.cursorID, 2, true, true)
-	session.PutInt(stmt._noOfRowsToFetch, 2, true, true)
+	// each is 4 bytes, as python-oracledb writes them. go-ora wrote 2, so
+	// a fetch of 65,537 rows, which sizeFetch asks for when a row is 2
+	// bytes, asked for 256, sijms/go-ora#808
+	session.PutUint(stmt.cursorID, 4, true, true)
+	session.PutUint(stmt._noOfRowsToFetch, 4, true, true)
 	err := session.Write()
 	if err != nil {
 		return err
@@ -1020,12 +1036,29 @@ func (stmt *defaultStmt) read(resultSet *ResultSet) (err error) {
 			if err != nil {
 				return err
 			}
+			if msg == 4 {
+				if err := stmt.noDataFound(); err != nil {
+					return err
+				}
+			}
 			if msg == 4 || msg == 9 {
 				loop = false
 			}
 		}
 	}
 	return nil
+}
+
+// noDataFound returns ORA-01403 when the last summary holds it and the
+// statement is not a query. ORA-01403 ends the rows of a query, so HasError
+// does not count it. Any other statement raised it, as PL/SQL raises
+// NO_DATA_FOUND, and go-ora returned no error, sijms/go-ora#798.
+func (stmt *defaultStmt) noDataFound() error {
+	session := stmt.connection.session
+	if stmt.stmtType == SELECT || session.Summary == nil || session.Summary.RetCode != 1403 {
+		return nil
+	}
+	return session.ServerError()
 }
 
 func (stmt *defaultStmt) calculateColumnValue(col *ParameterInfo, udt bool) error {
@@ -1160,6 +1193,9 @@ func (stmt *Stmt) ExecContext(ctx context.Context, args []driver.NamedValue) (dr
 			}
 		}
 		err = stmt.connection.read()
+		if err == nil {
+			err = stmt.noDataFound()
+		}
 		session := stmt.connection.session
 		if session.Summary != nil {
 			stmt.cursorID = session.Summary.CursorID
@@ -1760,6 +1796,9 @@ func (stmt *Stmt) Exec(args []driver.Value) (driver.Result, error) {
 	}
 	if errors.Is(err, tns.ErrConnReset) {
 		err = stmt.connection.read()
+		if err == nil {
+			err = stmt.noDataFound()
+		}
 		session := stmt.connection.session
 		if session.Summary != nil {
 			stmt.cursorID = session.Summary.CursorID
@@ -1914,6 +1953,9 @@ func (stmt *Stmt) RunQuery(namedArgs []driver.NamedValue) (*Rows, error) {
 	dataSet, err := stmt._query()
 	if errors.Is(err, tns.ErrConnReset) {
 		err = stmt.connection.read()
+		if err == nil {
+			err = stmt.noDataFound()
+		}
 		session := stmt.connection.session
 		if session.Summary != nil {
 			stmt.cursorID = session.Summary.CursorID

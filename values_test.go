@@ -488,6 +488,30 @@ func TestLongColumn(t *testing.T) {
 	}
 }
 
+// TestLongOutBindInPLSQL binds an OUT of a LONG before another bind in
+// PL/SQL. The driver wrote the value of a LONG after the others, as SQL
+// takes it, and PL/SQL read the bind after it from the place of the LONG, so
+// the query found no row.
+func TestLongOutBindInPLSQL(t *testing.T) {
+	db := openLive(t)
+	createTable(t, db, "xo_oracle_long_out", "id NUMBER, text LONG")
+	ctx := t.Context()
+	want := strings.Repeat("a", 0x5000)
+	if _, err := db.ExecContext(ctx, "INSERT INTO xo_oracle_long_out VALUES (1, :1)", want); err != nil {
+		t.Fatal(err)
+	}
+	for _, query := range []string{
+		"BEGIN SELECT text INTO :text FROM xo_oracle_long_out WHERE id = :id; END;",
+		"DECLARE n NUMBER := :id; BEGIN SELECT text INTO :text FROM xo_oracle_long_out WHERE id = n; END;",
+	} {
+		var got sql.NullString
+		_, err := db.ExecContext(ctx, query, sql.Named("text", oracle.Out{Dest: &got, Size: 100000}), sql.Named("id", 1))
+		if err != nil || got.String != want {
+			t.Errorf("%s: got %d characters, %v, want %d", query, len(got.String), err, len(want))
+		}
+	}
+}
+
 // TestOutput reads the lines of DBMS_OUTPUT, as go-ora v2 did through
 // dbms.NewOutput (D19).
 func TestOutput(t *testing.T) {

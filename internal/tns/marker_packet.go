@@ -3,6 +3,7 @@ package tns
 import "encoding/binary"
 
 const (
+	markerTypeBreak     = 1
 	markerTypeReset     = 2
 	markerTypeInterrupt = 3
 )

@@ -102,8 +102,11 @@ func (conv *Converter) Encode(input string) []byte {
 		}
 		output := make([]byte, 0, len(temp))
 		var replacement []byte
-		for x := range temp {
-			if ch, ok := conv.eBuffer[int(temp[x])]; ok {
+		// a character outside the BMP is in no table, and takes one
+		// replacement. go-ora read the UTF-16 of the text, and gave it two,
+		// sijms/go-ora#786
+		for _, r := range input {
+			if ch, ok := conv.eBuffer[int(r)]; ok {
 				output = appendChar(output, ch)
 				continue
 			}

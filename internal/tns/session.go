@@ -654,30 +654,49 @@ func (session *Session) Write() error {
 	return session.WriteRPC(false, false)
 }
 
-func (session *Session) processMarker() error {
-	var err error
+// processMarker answers the first marker of the server with a reset, and
+// reads until a packet of data comes, which it leaves to the caller.
+//
+// When the server breaks a call, as it does for an error, it sends a break,
+// and it echoes the reset of the client with a reset of its own, which needs
+// no answer. When the server answers a break of the client, it sends a reset.
+// It can then send a reset again after the reset of the client, and wait for
+// its answer, as 19c does for a batch that a break stopped in the wait for a
+// lock. go-ora read that reset and did not answer it, so the call waited for
+// ever, sijms/go-ora#793. Each reset after the echo gets a reset.
+func (session *Session) processMarker(first *MarkerPacket) error {
 	// the reset answers a break
 	session.breakPending.Store(false)
-	// send reset connection
-	session.resetWrite()
-	marker := newMarkerPacket(markerTypeReset, session.Context)
-	err = session.writePacket(marker)
-	if err != nil {
-		return err
-	}
-	if session.Context.nego != nil {
-		err = session.Context.nego.Reset()
-		if err != nil {
+	echo := first.markerType != markerTypeReset
+	for {
+		session.resetWrite()
+		if err := session.writePacket(newMarkerPacket(markerTypeReset, session.Context)); err != nil {
 			return err
 		}
+		if session.Context.nego != nil {
+			if err := session.Context.nego.Reset(); err != nil {
+				return err
+			}
+		}
+		for {
+			pck, err := session.readPacket()
+			if err != nil {
+				return err
+			}
+			marker, ok := pck.(*MarkerPacket)
+			if !ok {
+				return nil
+			}
+			if marker.markerType != markerTypeReset {
+				continue
+			}
+			if echo {
+				echo = false
+				continue
+			}
+			break
+		}
 	}
-	_, err = session.readPacket()
-	if err != nil {
-		return err
-	}
-
-	return nil
-
 }
 
 // Read numBytes of data from input buffer if requested data is larger
@@ -712,8 +731,8 @@ func (session *Session) read(numBytes int) ([]byte, error) {
 			index += actualRead
 			continue
 		}
-		if _, ok := pck.(*MarkerPacket); ok {
-			err = session.processMarker()
+		if marker, ok := pck.(*MarkerPacket); ok {
+			err = session.processMarker(marker)
 			if err != nil {
 				return nil, err
 			}
@@ -771,10 +790,11 @@ func (session *Session) BatchError() *BatchError {
 	return be
 }
 
-// ServerError Return the error in form or OracleError
+// ServerError returns the error of the last summary, ORA-01403 too, which
+// HasError does not count, so that a statement other than a query returns it.
 func (session *Session) ServerError() *OracleError {
 	err := &OracleError{}
-	if session.HasError() {
+	if session.Summary != nil && session.Summary.RetCode != 0 {
 		err.ErrCode = session.Summary.RetCode
 		if session.StrConv != nil {
 			err.ErrMsg = session.StrConv.Decode(session.Summary.ErrorMessage)

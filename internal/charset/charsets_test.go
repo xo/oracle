@@ -70,16 +70,21 @@ func BenchmarkFirstUse(b *testing.B) {
 // TestEncodeReplacement is sijms/go-ora#773: a character that a charset
 // lacks was written as 0xFD, the low byte of U+FFFD, which is half a
 // character of JA16EUC and ý in WE8ISO8859P1. It is the '?' of the charset.
+// A character outside the BMP, which no charset but Unicode holds, was two
+// of them, one for each half of its UTF-16, sijms/go-ora#786.
 func TestEncodeReplacement(t *testing.T) {
 	tests := []struct {
 		id   int
 		in   string
 		want []byte
 	}{
-		{830, "aⅠb", []byte("a?b")}, // JA16EUC
-		{831, "Ⅱ", []byte("?")},     // JA16EUCYEN
-		{837, "aⅠ", []byte("a?")},   // JA16EUCTILDE
-		{31, "a€b", []byte("a?b")},  // WE8ISO8859P1
+		{830, "aⅠb", []byte("a?b")},                 // JA16EUC
+		{831, "Ⅱ", []byte("?")},                     // JA16EUCYEN
+		{837, "aⅠ", []byte("a?")},                   // JA16EUCTILDE
+		{31, "a€b", []byte("a?b")},                  // WE8ISO8859P1
+		{31, "a😀b", []byte("a?b")},                  // WE8ISO8859P1
+		{830, "😀Ⅰ", []byte("??")},                   // JA16EUC
+		{2000, "😀", []byte{0xD8, 0x3D, 0xDE, 0x00}}, // AL16UTF16
 	}
 	for _, test := range tests {
 		c := New(test.id)

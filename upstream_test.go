@@ -764,3 +764,146 @@ func TestClientInSession(t *testing.T) {
 		t.Errorf("got the machine %q, the user %q and the terminal %q", machine, osuser, terminal)
 	}
 }
+
+// TestBatchExecuteAgain is sijms/go-ora#787: a prepared batch of 65,536 rows
+// failed with ORA-03106 when it ran again, because the count of its rows
+// went in 2 bytes.
+func TestBatchExecuteAgain(t *testing.T) {
+	db := openLive(t)
+	createTable(t, db, "xo_oracle_batch_again", "n NUMBER")
+	ctx := t.Context()
+	rows := make([]int64, 65536)
+	for i := range rows {
+		rows[i] = int64(i)
+	}
+	stmt, err := db.PrepareContext(ctx, "INSERT INTO xo_oracle_batch_again (n) VALUES (:1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stmt.Close()
+	for run := range 2 {
+		if _, err := stmt.ExecContext(ctx, rows); err != nil {
+			t.Fatalf("run %d: %v", run+1, err)
+		}
+	}
+	var n int
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM xo_oracle_batch_again").Scan(&n); err != nil || n != 2*len(rows) {
+		t.Errorf("got %d rows, %v, want %d", n, err, 2*len(rows))
+	}
+}
+
+// TestNoDataFoundInPLSQL is sijms/go-ora#798: PL/SQL that raised ORA-01403
+// returned no error, because ORA-01403 also ends the rows of a query.
+func TestNoDataFoundInPLSQL(t *testing.T) {
+	db := openLive(t)
+	ctx := t.Context()
+	for _, query := range []string{
+		"BEGIN RAISE NO_DATA_FOUND; END;",
+		"DECLARE n NUMBER; BEGIN SELECT 1 INTO n FROM dual WHERE 1 = 0; END;",
+	} {
+		_, err := db.ExecContext(ctx, query)
+		var serr *oracle.ServerError
+		if !errors.As(err, &serr) || serr.ErrCode != 1403 {
+			t.Errorf("%s: got %v, want ORA-01403", query, err)
+		}
+	}
+	var n int
+	if err := db.QueryRowContext(ctx, "SELECT 1 FROM dual WHERE 1 = 0").Scan(&n); !errors.Is(err, sql.ErrNoRows) {
+		t.Errorf("a query with no row: got %v, want sql.ErrNoRows", err)
+	}
+	createTable(t, db, "xo_oracle_no_data", "n NUMBER")
+	if _, err := db.ExecContext(ctx, "UPDATE xo_oracle_no_data SET n = 1"); err != nil {
+		t.Errorf("an update of no row: %v", err)
+	}
+	usable(t, db)
+}
+
+// TestFetchRowCount is sijms/go-ora#808: a fetch sent the count of its rows
+// in 2 bytes. A query of a narrow row asks for 65,537 rows, which went as
+// 256, so 1,000 rows took four fetches and not one.
+func TestFetchRowCount(t *testing.T) {
+	dsn := os.Getenv("ORACLE_DSN")
+	if dsn == "" {
+		t.Skip("ORACLE_DSN is empty")
+	}
+	cfg, err := oracle.ParseDSN(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := new(records)
+	cfg.Logger = slog.New(h)
+	c, err := oracle.NewConnector(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := sql.OpenDB(c)
+	t.Cleanup(func() { db.Close() })
+	writes := func() int {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		n := 0
+		for _, r := range h.recs {
+			if r.Message == "write packet" {
+				n++
+			}
+		}
+		return n
+	}
+	rows, err := db.QueryContext(t.Context(), "SELECT 1 FROM dual CONNECT BY LEVEL <= 1000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	before, n := writes(), 0
+	for rows.Next() {
+		n++
+	}
+	if err := rows.Err(); err != nil || n != 1000 {
+		t.Fatalf("got %d rows, %v", n, err)
+	}
+	// one fetch, and the close of the cursor
+	if n := writes() - before; n > 2 {
+		t.Errorf("1,000 rows took %d writes, want 2", n)
+	}
+}
+
+// TestBreakBatchInLockWait is sijms/go-ora#793: a batch whose context ended
+// while it waited for a lock never returned on 19c. The server sent a reset
+// again after the reset of the client, and waited for its answer. A server
+// that reads the break only after the wait, as 26ai does, runs the batch
+// when the lock goes, 10 seconds on.
+func TestBreakBatchInLockWait(t *testing.T) {
+	db := openLive(t)
+	db.SetMaxOpenConns(2)
+	createTable(t, db, "xo_oracle_lock_wait", "id NUMBER PRIMARY KEY, v NUMBER")
+	ctx := t.Context()
+	if _, err := db.ExecContext(ctx, "INSERT INTO xo_oracle_lock_wait VALUES (1, 0)"); err != nil {
+		t.Fatal(err)
+	}
+	holder, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer holder.Rollback()
+	if _, err := holder.ExecContext(ctx, "UPDATE xo_oracle_lock_wait SET v = 1 WHERE id = 1"); err != nil {
+		t.Fatal(err)
+	}
+	release := time.AfterFunc(10*time.Second, func() { _ = holder.Rollback() })
+	defer release.Stop()
+	bctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		_, err := db.ExecContext(bctx, "UPDATE xo_oracle_lock_wait SET v = :1 WHERE id = :2", []int64{2}, []int64{1})
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if err != nil && !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("got %v, want no error or context.DeadlineExceeded", err)
+		}
+	case <-time.After(30 * time.Second):
+		t.Fatal("the batch did not return 30 seconds after its context ended")
+	}
+	usable(t, db)
+}

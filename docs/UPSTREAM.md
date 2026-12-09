@@ -13,12 +13,18 @@ then checked against the code at `62f8a42`, and a check overrides the model
 where the two differ. "Checked" means a person or an agent read the code. It
 does not mean the fault was reproduced against a database.
 
+The list was read again on 2026-12-09, for 14 new issues and 14 new pull
+requests, from sijms/go-ora#782 to sijms/go-ora#809. No model gave a
+verdict. Each issue was checked against the code at `8a4aaf3`, and each one
+that names a fault of the `v3` code was tried through `dbrun` on 26ai and
+19c, and on 11g where it can be.
+
 ## Already fixed in this code
 
 These are open upstream, but the `v3` code this project starts from already
-holds the fix. The exchanges of 11g and every logon test cover #759 and
-#764, and #686 names code that is gone. #774 has no test, and `BACKLOG.md`
-holds it.
+holds the fix, or this project fixed it before the issue came. The exchanges
+of 11g and every logon test cover #759 and #764, and #686 names code that is
+gone. #774 has no test, and `BACKLOG.md` holds it.
 
 | Issue | Fault | What the code shows |
 | --- | --- | --- |
@@ -26,6 +32,10 @@ holds it.
 | sijms/go-ora#774 | ORA-01017 for a password longer than 30 characters | `data_type_nego.go` sends 234 as the logon types byte, which holds `O9LOGON_LONG_PASSWORD`. The fault is in `v2` only. Checked |
 | sijms/go-ora#686 | `isEqualLoc` is always true | Step 9 deleted `isEqualLoc`, since a `DATE` no longer takes the zone of the server and nothing compares zones. Checked |
 | sijms/go-ora#764 | v3.0.1 cannot log in, fixed by commit `1f57ed4` | `1f57ed4` is in this history. Checked |
+| sijms/go-ora#784 | `ColumnTypeDatabaseTypeName` is always "" | Step 9 names each type. On 26ai an `INTERVAL YEAR TO MONTH` gives `INTERVAL YEAR TO MONTH`, and a `NUMBER` gives `NUMBER`. sijms/go-ora#796 does this upstream |
+| sijms/go-ora#785 | An `INTERVAL` reads as a `time.Time` | An `INTERVAL YEAR TO MONTH` reads as `IntervalYM` and an `INTERVAL DAY TO SECOND` as a `time.Duration`, with the sign, on 26ai. sijms/go-ora#797 does this upstream |
+| sijms/go-ora#789 | `NewStmt` runs a regular expression for `RETURNING ... INTO` on each statement | This driver finds `RETURNING` with its own scanner of words, in `parse.go`, and has no regular expression for it. Checked |
+| sijms/go-ora#791 | A `NUMBER` from 1E-130 to below 1E-128 reads as 0 | `isZero` takes only the single byte 0x80 as zero. `TestEncodeDecimal` decodes `80 02` as 1E-130, and `TestNumberBounds` reads 1E-130 from the server |
 
 ## Faults to fix
 
@@ -53,6 +63,11 @@ blocks a connection, P2 is a fault with a workaround.
 | sijms/go-ora#672 | P2 | A `DATE` reads in a fixed offset, so a date in winter gets the offset of summer | Read a `DATE` in UTC, as DESIGN says | Fixed in step 9. The driver gave a `DATE` and a `TIMESTAMP` the offset of `SYSTIMESTAMP`, which a query at each logon read. They are in UTC now, the wall clock of the value, and the query is gone. sijms/go-ora#687 asks for the zone of the server, which a fixed offset cannot give, and is the same fault. sijms/go-ora#568 compares a `DATE` with a bind, which works, since a bind sends its wall clock. `TestLocalTimeZone` holds all three |
 | sijms/go-ora#697 | P1 | A statement run again fails with ORA-03146, invalid buffer length for a TTC field | Send the bind option of DML RETURNING every time | Fixed in step 9. A `RETURNING` statement that ran again with an argument changed from a value to NULL, or from NULL to a value, sent its binds again without the option that the server needs for the binds of RETURNING, and 18c and 26ai refused it with ORA-03146, and 11g closed the connection. python-oracledb sends that option for each execute of PL/SQL and of RETURNING. `TestRebind` in `integration` holds it, the case 1022 of python-oracledb, on 11g, 18c and 26ai |
 | sijms/go-ora#729 | P2 | A server that requires native network encryption or checksums refuses the client with ORA-12269 | Implement the negotiation | Fixed in step 9 (D21). The refusal did not reproduce: on `oracle-nne-26ai`, whose server requires AES256 and SHA256, the driver negotiates both, with the client at any level. With `encryption=required` on 11g, the driver panicked: it gave AES the IV of 20 bytes that a server before the new version sends, which the 12.1 report in the issue also points at. AES takes an IV of zeros there, as in `v2`. `TestNetworkEncryption` requires both services from the client and finds both in `V$SESSION_CONNECT_INFO`, on 11g, 18c, 26ai and `oracle-nne-26ai` |
+| sijms/go-ora#793 | P1 | A batch whose context ends while it waits for a lock never returns | Answer each reset of the server | Fixed after v0.4.2. It reproduced on 19c: the server answered the break with a reset, and sent a second reset after the reset of the client. The driver did not answer the second one, and both sides waited. For an error, the server sends a break and then echoes the reset of the client, and that echo needs no answer. `processMarker` tells the two apart by the first marker. `TestProcessMarker` holds the three orders of markers with no server, and `TestBreakBatchInLockWait` holds the batch, on 11g, 19c and 26ai. 26ai does not read an in-band break during the wait, so the batch runs when the lock goes |
+| sijms/go-ora#798 | P1 | PL/SQL that raises `NO_DATA_FOUND` returns no error | Return ORA-01403 for a statement that is not a query | Fixed after v0.4.2. ORA-01403 ends the rows of a query, so the driver did not count it as an error for any statement. A statement that is not a `SELECT` returns it now. `TestNoDataFoundInPLSQL` holds `RAISE NO_DATA_FOUND` and a `SELECT INTO` of no row, on 11g, 19c and 26ai. The fix showed a fault that no issue names. The driver wrote the value of a LONG bind after the other values, which SQL needs and PL/SQL does not. So in PL/SQL the server read each bind after a LONG from the wrong place. `TestLongBatch` in `integration` hid it, because the `SELECT INTO` found no row and the error was dropped. PL/SQL takes each value in its order now, and `TestLongOutBindInPLSQL` holds it |
+| sijms/go-ora#787 | P1 | A prepared batch of 65,536 rows fails with ORA-03106 when it runs again | Write the cursor, the row count and the flags of an execute in 4 bytes | Fixed after v0.4.2. The driver wrote each in 2 bytes, and a write cuts a number to its size, so 65,536 rows went as 256. python-oracledb writes each in 4 bytes. `TestBatchExecuteAgain` holds it, on 11g, 19c and 26ai |
+| sijms/go-ora#808 | P2 | A fetch asks for fewer rows than the driver meant | Write the cursor and the row count of a fetch in 4 bytes | Fixed after v0.4.2. A query of a narrow row asks for 65,537 rows, which went as 256 in 2 bytes. 1,000 rows took four fetches and the close of the cursor, and take one fetch and the close now. `TestFetchRowCount` holds it, on 11g, 19c and 26ai |
+| sijms/go-ora#786 | P2 | A character outside the BMP that a charset lacks becomes two replacements | Encode by code point, not by UTF-16 unit | Fixed after v0.4.2, in the text of the pull request and without its code. sijms/go-ora#773 already gave each charset its own replacement, as the pull request also does. `TestEncodeReplacement` holds an emoji in WE8ISO8859P1 and JA16EUC |
 
 ## Faults that need a reproduction first
 
@@ -89,6 +104,16 @@ issue registers `MDSYS.SDO_GEOMETRY`, reads both rows on 11g and 26ai. The
 same shape. The issue fails in `v3` at the check of the state of the
 connection, before a packet goes out, and this driver checks the
 connection with `IsValid` and keeps its registry for each `Connector`.
+
+Two issues of 2026-12 did not reproduce. sijms/go-ora#805 is a view column
+that the server describes as a `NUMBER` with a length of 0, which v2.9.0
+read as no row or as TTC code 17. Twelve views of that shape and six
+expressions read right on 19c and 26ai. Step 9 fixed sijms/go-ora#776, which
+reads a column of zero length the same way. sijms/go-ora#807 is a batch whose
+string over 32,767 bytes comes before a shorter one. It read back right on 19c
+and 26ai. sijms/go-ora#795 is an EOF at the logon to 19c, with a trace and no
+other detail. Every logon test passes on 19c, and step 9 rewrote the
+negotiation (D21).
 
 Step 9 did not reproduce three more. sijms/go-ora#635: a descriptor with
 spaces around each `=` connects. sijms/go-ora#688: a user of a PDB that logs
@@ -164,6 +189,8 @@ sijms/go-ora#682 are questions. sijms/go-ora#683 is a user with a lower case
 name: the server reads a name in upper case unless it is quoted, as in SQL,
 and the quoted name logs on. `TestLogonRefused` holds it, with a user named
 `"go_logon"`.
+sijms/go-ora#782 is about the upstream tests, which do not compile.
+sijms/go-ora#802 and sijms/go-ora#803 are faults of the `v2` code.
 
 ## Pull requests
 
@@ -186,3 +213,15 @@ verdict on each of the rest, and none comes in without Ken (D5).
 | sijms/go-ora#743 | Changes the CI of three modules | Skip. The workflow here is new (D7) |
 | sijms/go-ora#778 | Fixes four faults of a transaction, for sijms/go-ora#767 | Not applied. Step 5 fixed the race on the flag of the break, and a late break, the commit at `Close` and the last fault are fixed in the code of this driver: a `Commit` or a `Rollback` that fails makes the connection bad, so that the next statement does not commit what is open. `TestFailedCommit` holds that one |
 | sijms/go-ora#779 and sijms/go-ora#780 | Add `NewConnectorWithConfig`, a configuration for each connector | Not needed. `NewConnector(cfg)` takes a `Config` for each connector, and `RegisterConnConfig` is gone |
+| sijms/go-ora#788 | Writes the row count of an execute in 4 bytes, for sijms/go-ora#787 | Not applied. The fix is written here from the issue |
+| sijms/go-ora#794 | Answers the second reset of the server, for sijms/go-ora#793 | Not applied. The fix is written here from the issue |
+| sijms/go-ora#806 | Returns ORA-01403 from PL/SQL, for sijms/go-ora#798 | Not applied. The fix is written here from the issue |
+| sijms/go-ora#809 | Writes the row count of a fetch in 4 bytes, for sijms/go-ora#808 | Not applied. The fix is written here from the issue |
+| sijms/go-ora#786 | Writes the replacement of each charset, by code point | Not applied. sijms/go-ora#773 gave each charset its replacement, and the count by code point is written here |
+| sijms/go-ora#790 | Drops the regular expression of `NewStmt`, for sijms/go-ora#789 | Not needed. This driver has no such regular expression |
+| sijms/go-ora#792 and sijms/go-ora#799 | Read a `NUMBER` below 1E-128, for sijms/go-ora#791 | Not needed. The `v3` code reads it right |
+| sijms/go-ora#796 and sijms/go-ora#797 | Name the column types and read an `INTERVAL`, for sijms/go-ora#784 and sijms/go-ora#785 | Not needed. Step 9 did both |
+| sijms/go-ora#783 | Makes the upstream tests compile, for sijms/go-ora#782 | Skip. The tests here are its own |
+| sijms/go-ora#800 | Drops a copy in `GetClr`, and bounds the readers that slice a value | Skip for now. It changes how each value is read, and needs a benchmark of this code first |
+| sijms/go-ora#801 | Stops `Session.read` allocating in `v2`, for sijms/go-ora#803 | Skip. `v2` only |
+| sijms/go-ora#804 | Adds `BFile.ReadBytesFromPosIntoContext`, which reads into the buffer of the caller | Skip for now. `NewReader` reads a BFILE in pieces already (D22) |
