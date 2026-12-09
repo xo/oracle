@@ -427,3 +427,14 @@ a `VECTOR` failed. The driver now reads it as it reads the scale of a
 `NUMBER` (`454f8be`). CI passed, and the suite passed on 26ai and 23ai with
 each LOB mode. Ken had `454f8be` tagged v0.4.2 and released on GitHub on
 2026-12-02.
+
+Ken then asked which faults that sijms/go-ora reported since November apply
+here. Six did. A batch stopped in a lock wait now returns on 19c
+(sijms/go-ora#793). PL/SQL that raises `NO_DATA_FOUND` returns ORA-01403
+(sijms/go-ora#798). A batch of 65,536 rows runs again, and a fetch asks for
+the rows it means (sijms/go-ora#787 and sijms/go-ora#808). A character
+outside the BMP is one replacement (sijms/go-ora#786). A LONG bind in
+PL/SQL goes in its place (`da03e35`). A lint of usql then found errors that
+the driver dropped, and each is checked now (`fef31f6`). CI passed, and the
+suite passed on 26ai with each LOB mode, 19c and 11g. Ken had `fef31f6`
+tagged v0.4.3 and released on GitHub on 2026-12-09.
