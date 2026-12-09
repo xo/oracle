@@ -9,7 +9,6 @@ type RowID struct {
 	Basic
 	Rba         int64
 	PartitionID int64
-	filter      byte
 	BlockNumber int64
 	SlotNumber  int64
 }

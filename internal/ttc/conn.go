@@ -76,7 +76,6 @@ type Conn struct {
 	// negotiated is true when the replies of the negotiations that a fast
 	// logon sends with its first message have been read.
 	negotiated        bool
-	authObject        *AuthObject
 	SessionProperties map[string]string
 	dBVersion         *DBVersion
 	sessionID         int
@@ -830,6 +829,9 @@ func (conn *Conn) getServerNetworkInformation(code uint8) error {
 			return err
 		}
 		conn.transactionID, err = session.ReadCLR()
+		if err != nil {
+			return err
+		}
 		if len(conn.transactionID) > length {
 			conn.transactionID = conn.transactionID[:length]
 		}
@@ -873,9 +875,7 @@ func (conn *Conn) getServerNetworkInformation(code uint8) error {
 
 func (conn *Conn) Exec(text string, args ...driver.Value) (driver.Result, error) {
 	stmt := NewStmt(text, conn)
-	defer func() {
-		_ = stmt.Close()
-	}()
+	defer stmt.Close()
 	return stmt.Exec(args)
 }
 
@@ -1022,6 +1022,9 @@ func (conn *Conn) ProcessTCCResponse(msgCode uint8) error {
 			return err
 		}
 		size, err = session.ReadInt(2, true, true)
+		if err != nil {
+			return err
+		}
 		for x := 0; x < size; x++ {
 			_, val, num, err := session.ReadKeyVal()
 			if err != nil {

@@ -726,7 +726,6 @@ func adjustFetchType(col, previous *ParameterInfo) {
 // and at the end summary object about this operation
 func (stmt *defaultStmt) read(resultSet *ResultSet) (err error) {
 	loop := true
-	after7 := false
 	resultSet.parent = stmt
 	resultSet.cols = &stmt.columns
 	session := stmt.connection.session
@@ -749,12 +748,7 @@ func (stmt *defaultStmt) read(resultSet *ResultSet) (err error) {
 			if err != nil {
 				return err
 			}
-			if !after7 {
-				if stmt.stmtType == SELECT {
-				}
-			}
 		case 7:
-			after7 = true
 			if stmt._hasReturnClause && stmt.containOutputPars {
 				for x := 0; x < len(stmt.Pars); x++ {
 					if stmt.Pars[x].Direction == Output {
@@ -822,7 +816,6 @@ func (stmt *defaultStmt) read(resultSet *ResultSet) (err error) {
 								if err != nil {
 									return err
 								}
-							} else {
 							}
 						}
 					}
@@ -873,6 +866,9 @@ func (stmt *defaultStmt) read(resultSet *ResultSet) (err error) {
 				return err
 			}
 			size, err = session.ReadInt(2, true, true)
+			if err != nil {
+				return err
+			}
 			for x := 0; x < size; x++ {
 				_, val, num, err := session.ReadKeyVal()
 				if err != nil {
@@ -953,7 +949,9 @@ func (stmt *defaultStmt) read(resultSet *ResultSet) (err error) {
 				return err
 			}
 			if resultSet.columnCount > 0 {
-				_, err = session.ReadByte() // session.ReadInt(1, false, false)
+				if _, err = session.ReadByte(); err != nil {
+					return err
+				}
 			}
 			// a describe comes with a parse, and with an execute after which
 			// the server parsed again, as when a view changed the type of a
@@ -976,17 +974,26 @@ func (stmt *defaultStmt) read(resultSet *ResultSet) (err error) {
 					stmt._hasBLOB = true
 				}
 			}
-			_, err = session.ReadDLC()
+			if _, err = session.ReadDLC(); err != nil {
+				return err
+			}
+			// two numbers from TTC 3, and two more from TTC 4
+			numbers := 0
 			if session.TTCVersion >= 3 {
-				_, err = session.ReadInt(4, true, true)
-				_, err = session.ReadInt(4, true, true)
+				numbers = 2
 			}
 			if session.TTCVersion >= 4 {
-				_, err = session.ReadInt(4, true, true)
-				_, err = session.ReadInt(4, true, true)
+				numbers = 4
+			}
+			for range numbers {
+				if _, err = session.ReadInt(4, true, true); err != nil {
+					return err
+				}
 			}
 			if session.TTCVersion >= 5 {
-				_, err = session.ReadDLC()
+				if _, err = session.ReadDLC(); err != nil {
+					return err
+				}
 			}
 		case 19:
 			session.ResetBuffer()
@@ -1330,6 +1337,9 @@ func (stmt *Stmt) structPar(parValue driver.Value, parIndex int) (processedPars 
 		case "blob":
 			fieldVal := &types.Blob{}
 			err = fieldVal.SetValue(fieldValue)
+			if err != nil {
+				return
+			}
 			tempPar, err = stmt.NewParam(name, fieldVal, size, dir)
 		case "":
 			if field.Kind() == reflect.Pointer {

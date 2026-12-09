@@ -182,11 +182,6 @@ func (config *ConnectionConfig) LoadWallet(dir, password string) error {
 	return nil
 }
 
-// CharsetID returns the Oracle ID of the charset with name.
-func CharsetID(name string) (int, error) {
-	return getCharsetID(name)
-}
-
 // Validate checks that config names a database, and fills in the client
 // fields from this process: the user, the host, the program and the PID.
 func (config *ConnectionConfig) Validate() error {

@@ -26,9 +26,6 @@ import (
 type Wallet struct {
 	file                string
 	password            []byte
-	salt                []byte
-	sha1Iteration       int
-	algType             int
 	credentials         []WalletCredential
 	Certificates        [][]byte
 	PrivateKeys         [][]byte
@@ -174,7 +171,7 @@ func (w *Wallet) readFromBytes(fileData []byte) error {
 	err := w.readPKCS12(fileData[index:])
 	if err != nil {
 		if autoLoginLocal {
-			return fmt.Errorf("can't read Wallet with auto login local properties: %v", err)
+			return fmt.Errorf("can't read Wallet with auto login local properties: %w", err)
 		}
 	}
 	return err

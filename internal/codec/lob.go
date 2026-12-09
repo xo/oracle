@@ -67,6 +67,9 @@ func (param *lobParameter) Read(session tns.SessionReader) error {
 			}
 			if param.DataType == types.OCIFileLocator {
 				locator, err = session.ReadCLR()
+				if err != nil {
+					return err
+				}
 			} else {
 				param.BValue, err = session.ReadCLR()
 				if err != nil {

@@ -37,6 +37,9 @@ func (clob *Clob) Upload() error {
 				} else {
 					clob.Conv, err = clob.stream.StringCoder().StringCoder(2000, 0)
 				}
+				if err != nil {
+					return err
+				}
 				clob.bValue = clob.Conv.Encode(tempValue)
 			}
 		}

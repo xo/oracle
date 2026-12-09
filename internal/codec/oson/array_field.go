@@ -103,6 +103,9 @@ func (array *arrayField) Encode() ([]byte, error) {
 		} else {
 			err = binary.Write(buffer, binary.BigEndian, uint16(offset+childBuffer.Len()))
 		}
+		if err != nil {
+			return nil, err
+		}
 		data, err := array.children[i].Encode()
 		if err != nil {
 			return nil, err

@@ -76,7 +76,9 @@ func (comm *AdvancedNegoComm) writeUB1(number uint8) {
 }
 
 func (comm *AdvancedNegoComm) readUB2() (number int, err error) {
-	_, err = comm.readPacketHeader(3)
+	if _, err = comm.readPacketHeader(3); err != nil {
+		return
+	}
 	number, err = comm.session.ReadInt(2, false, true)
 	return
 }
@@ -87,7 +89,9 @@ func (comm *AdvancedNegoComm) writeUB2(number int) {
 }
 
 func (comm *AdvancedNegoComm) readUB4() (number int, err error) {
-	_, err = comm.readPacketHeader(4)
+	if _, err = comm.readPacketHeader(4); err != nil {
+		return
+	}
 	number, err = comm.session.ReadInt(4, false, true)
 	return
 }

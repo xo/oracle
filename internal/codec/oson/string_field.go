@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
 )
 
 type stringField struct {
@@ -102,9 +103,7 @@ func (field *stringField) Decode(input []byte) error {
 		}
 	}
 
-	var read int
-	read, err = buffer.Read(data)
-	if read != len(data) {
+	if _, err := io.ReadFull(buffer, data); err != nil {
 		return errors.New("invalid data length")
 	}
 	field.value = string(data)

@@ -57,7 +57,6 @@ type Session struct {
 	lastPacket        bytes.Buffer
 	Context           *SessionContext
 	sendPcks          []packet
-	breakIndex        int
 	TimeZone          []byte
 	HasEOSCapability  bool
 	HasFSAPCapability bool
@@ -707,7 +706,7 @@ func (session *Session) read(numBytes int) ([]byte, error) {
 	ret := make([]byte, numBytes)
 	index := 0
 	actualRead, err := session.inBuffer.Read(ret)
-	if err != nil && err != io.EOF {
+	if err != nil && !errors.Is(err, io.EOF) {
 		return nil, err
 	}
 	numBytes -= actualRead
@@ -727,6 +726,9 @@ func (session *Session) read(numBytes int) ([]byte, error) {
 		// pck == nil means successful read data packet
 		if pck == nil {
 			actualRead, err = session.inBuffer.Read(ret[index:])
+			if err != nil && !errors.Is(err, io.EOF) {
+				return nil, err
+			}
 			numBytes -= actualRead
 			index += actualRead
 			continue
@@ -840,8 +842,6 @@ func (session *Session) readAll(size int) error {
 func (session *Session) readPacketData() error {
 	var err error
 	if session.remainingBytes > 0 {
-		if session.lastPacket.Len() < 8 { // means break occur inside head
-		}
 		err = session.readAll(session.remainingBytes)
 		if err != nil {
 			return err
@@ -940,7 +940,9 @@ func (session *Session) readPacket() (packet, error) {
 		dataLen := binary.BigEndian.Uint16(packetData[8:])
 		var data string
 		if uint16(pck.length) <= pck.dataOffset {
-			err = session.readPacketData()
+			if err := session.readPacketData(); err != nil {
+				return nil, err
+			}
 			packetData = session.lastPacket.Bytes()
 			dataPck, err := newDataPacketFromData(packetData, session.Context, &session.mu)
 			if err != nil {

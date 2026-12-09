@@ -69,16 +69,12 @@ func (resultSet *ResultSet) load(session *tns.Session) error {
 	}
 	resultSet.setBitVector(bitVector)
 	_, err = session.ReadDLC()
-	return nil
+	return err
 }
 
 // setBitVector bit vector is an array of bit that defines which column needs to be read
 // from network session
 func (resultSet *ResultSet) setBitVector(bitVector []byte) {
-	index := resultSet.columnCount / 8
-	if resultSet.columnCount%8 > 0 {
-		index++
-	}
 	if len(bitVector) > 0 {
 		for x := range bitVector {
 			for i := range 8 {

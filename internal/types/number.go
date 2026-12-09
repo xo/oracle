@@ -429,13 +429,13 @@ func (number *Number) SetValue(input any) error {
 			if err != nil {
 				return err
 			}
-			err = number.encodeFloat32(float32(value))
+			return number.encodeFloat32(float32(value))
 		case IBDOUBLE:
 			value, err := strconv.ParseFloat(rValue.String(), 64)
 			if err != nil {
 				return err
 			}
-			err = number.encodeFloat64(value)
+			return number.encodeFloat64(value)
 		default:
 			err = number.encodeString(temp)
 		}

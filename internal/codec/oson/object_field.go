@@ -77,6 +77,9 @@ func (obj *objectField) Encode() ([]byte, error) {
 	// create object header
 	objHeader := newObjectHeader(flag, keys, offset)
 	offset, err = objHeader.write(buffer, obj.header)
+	if err != nil {
+		return nil, err
+	}
 	if childLen == 0 {
 		return buffer.Bytes(), nil
 	}
@@ -93,6 +96,9 @@ func (obj *objectField) Encode() ([]byte, error) {
 			err = binary.Write(buffer, binary.BigEndian, uint32(offset+childBuffer.Len()))
 		} else {
 			err = binary.Write(buffer, binary.BigEndian, uint16(offset+childBuffer.Len()))
+		}
+		if err != nil {
+			return nil, err
 		}
 		data, err := child.Encode()
 		if err != nil {

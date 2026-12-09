@@ -23,19 +23,18 @@ import (
 
 // E infront of the variable means encrypted
 type AuthObject struct {
-	EServerSessKey   string
-	EClientSessKey   string
-	EPassword        string
-	ESpeedyKey       string
-	ServerSessKey    []byte
-	ClientSessKey    []byte
-	KeyHash          []byte
-	Salt             string
-	pbkdf2ChkSalt    string
-	pbkdf2VgenCount  int
-	pbkdf2SderCount  int
-	globalUniqueDBID string
-	usePadding       bool
+	EServerSessKey  string
+	EClientSessKey  string
+	EPassword       string
+	ESpeedyKey      string
+	ServerSessKey   []byte
+	ClientSessKey   []byte
+	KeyHash         []byte
+	Salt            string
+	pbkdf2ChkSalt   string
+	pbkdf2VgenCount int
+	pbkdf2SderCount int
+	usePadding      bool
 	//customHash       bool
 	VerifierType int
 	tcpNego      *TCPNego
@@ -443,9 +442,8 @@ func encryptSessionKey(padding bool, encKey []byte, sessionKey []byte) (string, 
 // encrypt user password
 func encryptPassword(password, key []byte, padding bool) (string, error) {
 	buff1 := make([]byte, 0x10)
-	_, err := rand.Read(buff1)
-	if err != nil {
-		return "", nil
+	if _, err := rand.Read(buff1); err != nil {
+		return "", err
 	}
 	buffer := append(buff1, password...)
 	return encryptSessionKey(padding, key, buffer)

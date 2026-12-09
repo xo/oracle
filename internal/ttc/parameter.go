@@ -51,7 +51,6 @@ type ParameterInfo struct {
 	oPrimValue        driver.Value
 	getDataFromServer bool
 	oaccollid         int
-	parent            *ParameterInfo
 	Annotations       map[string]string
 	// databaseType is the name of the type of a column, which the define of
 	// an inline LOB cannot change
@@ -73,6 +72,9 @@ func (par *ParameterInfo) load(conn *Conn) error {
 		return err
 	}
 	par.Precision, err = session.ReadByte()
+	if err != nil {
+		return err
+	}
 	float := false
 	switch par.DataType {
 	case types.NUMBER:
@@ -110,6 +112,9 @@ func (par *ParameterInfo) load(conn *Conn) error {
 		}
 	default:
 		par.Scale, err = session.ReadByte()
+		if err != nil {
+			return err
+		}
 	}
 	if par.DataType == types.NUMBER && par.Precision == 0 && (par.Scale == 0 || par.Scale == 0xFF) {
 		par.Precision = 38
@@ -154,6 +159,9 @@ func (par *ParameterInfo) load(conn *Conn) error {
 		return err
 	}
 	par.ToID, err = session.ReadDLC()
+	if err != nil {
+		return err
+	}
 	par.Version, err = session.ReadInt(2, true, true)
 	if err != nil {
 		return err
@@ -172,6 +180,9 @@ func (par *ParameterInfo) load(conn *Conn) error {
 	}
 	if session.TTCVersion >= 8 {
 		par.oaccollid, err = session.ReadInt(4, true, true)
+		if err != nil {
+			return err
+		}
 	}
 	num1, err := session.ReadInt(1, false, false)
 	if err != nil {
@@ -205,12 +216,16 @@ func (par *ParameterInfo) load(conn *Conn) error {
 	if session.TTCVersion < 3 {
 		return nil
 	}
-	_, err = session.ReadInt(2, true, true)
+	if _, err = session.ReadInt(2, true, true); err != nil {
+		return err
+	}
 	if session.TTCVersion < 6 {
 		return nil
 	}
-	var udsFlags int
-	udsFlags, err = session.ReadInt(4, true, true)
+	udsFlags, err := session.ReadInt(4, true, true)
+	if err != nil {
+		return err
+	}
 	par.IsJSON = (udsFlags & 0x500) > 0
 	if session.TTCVersion < 17 {
 		return nil
@@ -273,6 +288,9 @@ func (par *ParameterInfo) load(conn *Conn) error {
 			return err
 		}
 		par.VectorFlag, err = session.ReadByte()
+		if err != nil {
+			return err
+		}
 
 		par.VectorType = types.VectorDense
 		if par.VectorFlag&2 == 2 {

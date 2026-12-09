@@ -105,6 +105,9 @@ func (par *ParameterInfo) encodeValue(size int64, stmt *Stmt) error {
 					// if item is of type xml so search for slice of item in the registered parameter coders
 					if tempCoder.ParameterInfo().DataType == types.XMLType {
 						par.encoder, err = connection.ParameterCoder(reflect.SliceOf(itemType))
+						if err != nil {
+							return err
+						}
 					} else {
 						// if max length > 1 (mean it is set with size) so transfer size to array size
 						if par.MaxLen > 1 {

@@ -98,6 +98,9 @@ func (message *Message) read(conn Conn) error {
 	}
 	var num int
 	num, err = session.ReadInt(4, true, true)
+	if err != nil {
+		return err
+	}
 	if num > 0 {
 		var temp []byte
 		temp, err = session.ReadCLR()

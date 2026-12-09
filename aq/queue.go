@@ -366,7 +366,12 @@ func (qu *queue) readEnqueueResponse(message *Message) error {
 		switch msg {
 		case 8:
 			message.messageID, err = session.ReadBytes(16)
-			_, err = session.ReadInt(2, true, true)
+			if err != nil {
+				return err
+			}
+			if _, err = session.ReadInt(2, true, true); err != nil {
+				return err
+			}
 		default:
 			err = qu.conn.ProcessTCCResponse(msg)
 			if err != nil {
@@ -418,6 +423,9 @@ func (qu *queue) readDequeueResponse(message *Message) error {
 				}
 			}
 			message.messageID, err = session.ReadBytes(16)
+			if err != nil {
+				return err
+			}
 		default:
 			err = qu.conn.ProcessTCCResponse(msg)
 			if err != nil {

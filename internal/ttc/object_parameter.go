@@ -95,9 +95,7 @@ func (param *ObjectParameter) loadObjectTypeInfo(db *sql.DB, drv *Registry, owne
 	if err != nil {
 		return
 	}
-	defer func() {
-		_ = rows.Close()
-	}()
+	defer rows.Close()
 	var (
 		attName     sql.NullString
 		attOrder    int64

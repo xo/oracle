@@ -3,7 +3,6 @@ package types
 import (
 	"context"
 	"database/sql"
-	"errors"
 
 	"github.com/xo/oracle/internal/config"
 )
@@ -20,9 +19,6 @@ type Lob interface {
 	ReadMode() config.LobReadMode
 	sql.Scanner
 }
-
-var errEmptyLocator = errors.New("calling Lob function: on nil or non allocated object")
-var errNilStreamer = errors.New("calling Lob function: nil streamer")
 
 type lobBase struct {
 	stream LobStreamer

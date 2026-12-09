@@ -5,7 +5,8 @@ import (
 	"strings"
 )
 
-func getCharsetID(charset string) (int, error) {
+// CharsetID returns the Oracle ID of the charset with name.
+func CharsetID(charset string) (int, error) {
 	charsetMap := map[string]int{
 		"US7ASCII":          0x1,
 		"WE8DEC":            0x2,
