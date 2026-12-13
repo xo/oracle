@@ -907,3 +907,39 @@ func TestBreakBatchInLockWait(t *testing.T) {
 	}
 	usable(t, db)
 }
+
+// TestUnregisteredObject is sijms/go-ora#810: a query of a column of an
+// object or a VARRAY type that RegisterType did not register panicked.
+func TestUnregisteredObject(t *testing.T) {
+	db := openLive(t)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	drop := []string{"DROP TABLE xo_oracle_unreg PURGE", "DROP TYPE xo_oracle_unreg_addr FORCE", "DROP TYPE xo_oracle_unreg_tags FORCE"}
+	for _, s := range drop {
+		_, _ = db.ExecContext(ctx, s)
+	}
+	for _, s := range []string{
+		"CREATE TYPE xo_oracle_unreg_addr AS OBJECT (street VARCHAR2(30), city VARCHAR2(30))",
+		"CREATE TYPE xo_oracle_unreg_tags AS VARRAY(5) OF VARCHAR2(10)",
+		"CREATE TABLE xo_oracle_unreg (id NUMBER, addr xo_oracle_unreg_addr, tags xo_oracle_unreg_tags) TABLESPACE USERS",
+		"INSERT INTO xo_oracle_unreg VALUES (1, xo_oracle_unreg_addr('1 Main St', 'Springfield'), xo_oracle_unreg_tags('a', 'b'))",
+	} {
+		if _, err := db.ExecContext(ctx, s); err != nil {
+			t.Fatalf("%s: %v", s, err)
+		}
+	}
+	t.Cleanup(func() {
+		for _, s := range drop {
+			_, _ = db.Exec(s)
+		}
+	})
+	for _, col := range []string{"addr", "tags"} {
+		var id int
+		var v any
+		err := db.QueryRowContext(ctx, "SELECT id, "+col+" FROM xo_oracle_unreg").Scan(&id, &v)
+		if err == nil || !strings.Contains(err.Error(), "no parameter coder registered") {
+			t.Errorf("%s: got %v, want the error of a type that is not registered", col, err)
+		}
+		usable(t, db)
+	}
+}

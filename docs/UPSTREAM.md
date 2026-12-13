@@ -19,10 +19,41 @@ verdict. Each issue was checked against the code at `8a4aaf3`, and each one
 that names a fault of the `v3` code was tried through `dbrun` on 26ai and
 19c, and on 11g where it can be.
 
+The list was read again on 2026-12-14, for 2 new issues and 2 new pull
+requests, from sijms/go-ora#810 to sijms/go-ora#813. On 2026-12-12 upstream
+merged 21 pull requests into its `master` branch, at `04d1308`, and closed 13
+issues. Upstream made no release after v3.0.1, of 2026-07-24, so no release of
+go-ora holds those fixes.
+
+## Fixed here and not upstream
+
+This section is the ledger of the faults that this driver fixed and that
+go-ora still has, as its `master` branch was on 2026-12-14. A fault that this
+project found with no upstream issue is not in it. When upstream fixes one of
+these in `v3`, move its issue to the last list.
+
+These are open upstream, and `master` holds no fix for them:
+sijms/go-ora#655, #672 with #568 and #687, #692, #695, #697, #698, #699,
+#700 with #706, #702, #703, #762, #776 and #784. sijms/go-ora#796, open, does
+#784.
+
+These are closed upstream, but the pull request that closed each one changed
+the `v2` code only, and the `v3` code of `master` still has the fault:
+
+| Issue | What `master` shows in `v3` |
+| --- | --- |
+| sijms/go-ora#787 | `Stmt.write` writes the row count of an execute again in 2 bytes. sijms/go-ora#788 changed `v2/command.go` only |
+| sijms/go-ora#808 | The fetch writes the cursor and the row count in 2 bytes. sijms/go-ora#809 changed `v2` only |
+| sijms/go-ora#771 | sijms/go-ora#770 decodes XMLType by its flag bits in `v2` only |
+
+These are fixed both here and on `master`, in `v3`, but in no release:
+sijms/go-ora#757, #765, #767, #769, #785, #786, #793 and #798.
+
 ## Already fixed in this code
 
-These are open upstream, but the `v3` code this project starts from already
-holds the fix, or this project fixed it before the issue came. The exchanges
+These were open upstream when the list was read, but the `v3` code this
+project starts from already holds the fix, or this project fixed it before
+the issue came. The exchanges
 of 11g and every logon test cover #759 and #764, and #686 names code that is
 gone. #774 has no test, and `BACKLOG.md` holds it.
 
@@ -36,6 +67,8 @@ gone. #774 has no test, and `BACKLOG.md` holds it.
 | sijms/go-ora#785 | An `INTERVAL` reads as a `time.Time` | An `INTERVAL YEAR TO MONTH` reads as `IntervalYM` and an `INTERVAL DAY TO SECOND` as a `time.Duration`, with the sign, on 26ai. sijms/go-ora#797 does this upstream |
 | sijms/go-ora#789 | `NewStmt` runs a regular expression for `RETURNING ... INTO` on each statement | This driver finds `RETURNING` with its own scanner of words, in `parse.go`, and has no regular expression for it. Checked |
 | sijms/go-ora#791 | A `NUMBER` from 1E-130 to below 1E-128 reads as 0 | `isZero` takes only the single byte 0x80 as zero. `TestEncodeDecimal` decodes `80 02` as 1E-130, and `TestNumberBounds` reads 1E-130 from the server |
+| sijms/go-ora#810 | A query of an object or a VARRAY column that `RegisterType` did not register panics, in `v2.9.0` | This driver returns `no parameter coder registered for name` and the name of the type, and the connection stays usable. `TestUnregisteredObject` holds it, on 19c and 26ai in each LOB mode. The issue also asks for a value that names the type, so that a generic tool can read the rest of the row. This driver does not give one |
+| sijms/go-ora#811 | A NULL `XMLTYPE` fails with `invalid size for GetInt64`, in `v2.9.0` | `TestXMLType` reads a NULL XMLType as NULL, on 19c and 26ai in each LOB mode |
 
 ## Faults to fix
 
@@ -225,3 +258,5 @@ verdict on each of the rest, and none comes in without Ken (D5).
 | sijms/go-ora#800 | Drops a copy in `GetClr`, and bounds the readers that slice a value | Skip for now. It changes how each value is read, and needs a benchmark of this code first |
 | sijms/go-ora#801 | Stops `Session.read` allocating in `v2`, for sijms/go-ora#803 | Skip. `v2` only |
 | sijms/go-ora#804 | Adds `BFile.ReadBytesFromPosIntoContext`, which reads into the buffer of the caller | Skip for now. `NewReader` reads a BFILE in pieces already (D22) |
+| sijms/go-ora#812 | Returns an error for an object type with no metadata, for sijms/go-ora#810 | Skip. `v2` only, and this driver returns an error already |
+| sijms/go-ora#813 | Reads a buffered byte with no allocation, in `v2` | Skip. `v2` only. A benchmark of this code comes first, as for sijms/go-ora#800 |
