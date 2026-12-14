@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/url"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/xo/oracle"
@@ -90,4 +91,56 @@ END;`
 		t.Errorf("a changed password: got %v, want ORA-01017", err)
 	}
 	usable(t, admin)
+}
+
+// TestLongPassword is sijms/go-ora#774: a password longer than 30 characters
+// gave ORA-01017. 19c and 11g take no password over 30 characters, and the
+// test skips there.
+func TestLongPassword(t *testing.T) {
+	dsn := os.Getenv("ORACLE_DSN")
+	if dsn == "" {
+		t.Skip("ORACLE_DSN is empty")
+	}
+	admin := openLive(t)
+	const user = "XO_ORACLE_LONG_PASS"
+	pass := strings.Repeat("Long_Pass_9", 6)
+	drop := `BEGIN
+	FOR s IN (SELECT sid, serial# AS serial FROM v$session WHERE username = '` + user + `') LOOP
+		EXECUTE IMMEDIATE 'ALTER SYSTEM KILL SESSION ''' || s.sid || ',' || s.serial || ''' IMMEDIATE';
+	END LOOP;
+	EXECUTE IMMEDIATE 'DROP USER ` + user + `';
+EXCEPTION WHEN OTHERS THEN NULL;
+END;`
+	if _, err := admin.ExecContext(t.Context(), drop); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := admin.ExecContext(t.Context(), `CREATE USER `+user+` IDENTIFIED BY "`+pass+`"`); err != nil {
+		if strings.Contains(err.Error(), "ORA-00972") || strings.Contains(err.Error(), "ORA-00988") {
+			t.Skipf("the server takes no password of %d characters: %v", len(pass), err)
+		}
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { admin.Exec(drop) })
+	if _, err := admin.ExecContext(t.Context(), `GRANT CREATE SESSION TO `+user); err != nil {
+		t.Fatal(err)
+	}
+	u, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.User = url.UserPassword(user, pass)
+	cfg, err := oracle.ParseDSN(u.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := oracle.NewConnector(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := sql.OpenDB(c)
+	defer db.Close()
+	var got string
+	if err := db.QueryRowContext(t.Context(), "SELECT USER FROM dual").Scan(&got); err != nil || got != user {
+		t.Errorf("a password of %d characters: got %q, %v, want %q", len(pass), got, err, user)
+	}
 }
