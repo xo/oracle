@@ -443,3 +443,16 @@ Ken then deleted the two files of dead code that the lint of usql found,
 `internal/types/urowid_test.go` and `internal/codec/oson/date_field.go`
 (`23151cc`). CI passed. Ken had `23151cc` tagged v0.4.4 and released on
 GitHub on 2026-12-09.
+
+On 2026-12-14 Ken asked for a new read of the issues of sijms/go-ora.
+sijms/go-ora#810 and sijms/go-ora#811 did not reproduce, and
+`TestUnregisteredObject` holds #810. Upstream merged 21 pull requests on
+2026-12-12, and `docs/UPSTREAM.md` now lists the faults that this driver
+fixed and that upstream still has (`fcc95bd`). Ken then asked to clear the
+backlog. `TestNegotiate` holds sijms/go-ora#757 and sijms/go-ora#765, and
+`TestLongPassword` holds sijms/go-ora#774 (`7214ee5`). The backlog keeps
+sijms/go-ora#692 and the keys of NTS. The dbimp session asked for a package
+comment, a table of interfaces and a statement about transactions, for its
+site, which `95c6ef6` adds as `docs/INTERFACES.md`. CI passed after one
+rerun of 18c, whose setup failed with ORA-65048. Ken had `95c6ef6` tagged
+v0.4.5 and released on GitHub on 2026-12-16.
