@@ -1,3 +1,13 @@
+// Package oracle is a database/sql driver for Oracle Database, written in
+// pure Go, that needs no Oracle client and no C compiler.
+//
+// The driver registers itself as "oracle":
+//
+//	db, err := sql.Open("oracle", "oracle://user:pass@host/service")
+//
+// ParseDSN reads a URL into a Config, and NewConnector opens connections with
+// a Config. docs/INTERFACES.md lists the interfaces of database/sql/driver
+// that the driver implements, and its isolation levels.
 package oracle
 
 import (

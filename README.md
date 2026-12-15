@@ -54,6 +54,8 @@ this driver.
   other Oracle type.
 - It binds and reads user defined types, collections and PL/SQL records
   through Go structs.
+- It begins transactions at read committed and serializable, and read only
+  transactions. [`docs/INTERFACES.md`](docs/INTERFACES.md) says more.
 - It holds Advanced Queuing, in the `aq` package.
 - It connects with TLS, a wallet, native network encryption, Kerberos, NTS or
   a token.
