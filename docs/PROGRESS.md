@@ -456,3 +456,13 @@ comment, a table of interfaces and a statement about transactions, for its
 site, which `95c6ef6` adds as `docs/INTERFACES.md`. CI passed after one
 rerun of 18c, whose setup failed with ORA-65048. Ken had `95c6ef6` tagged
 v0.4.5 and released on GitHub on 2026-12-16.
+
+On 2026-12-18 Ken asked that CI not fail when GitHub has no macOS runner
+free, or when a database does not start. GitHub cancels a macOS job that no
+runner takes, and `continue-on-error` does not apply to it, so the unit job
+on macOS moved to `macos.yml` (`02f3803`). On a push, on the nightly run and
+on a run by hand, a database that does not start now writes a warning and
+skips its tests, and a pull request still fails (`9f2802e`, D38). The read
+of sijms/go-ora of the same day found no new issue, and neither
+sijms/go-ora#814 nor sijms/go-ora#815 names a fault of this driver. Ken had
+`9f2802e` tagged v0.4.6 and released on GitHub on 2026-12-18.
