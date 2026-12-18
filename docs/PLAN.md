@@ -573,9 +573,11 @@ own setup failed it on 2026-12-11 (23ai) and on a push of 2026-12-15 (18c).
   fail its own workflow. A cancel still shows on that workflow.
 - The macOS workflow runs on a push, on a pull request and by hand, and not
   every night.
-- On the nightly run, a server that `dbrun start` cannot start does not fail
-  its job. The job writes a warning, shows the server log and skips the
-  tests. On a push or a pull request, it still fails the job.
+- On a push, on the nightly run and on a run by hand, a server that
+  `dbrun start` cannot start does not fail its job. The job writes a warning,
+  shows the server log and skips the tests. On a pull request, it still fails
+  the job, so that a review does not miss tests that did not run. Ken
+  extended this from the nightly run to a push on 2026-12-18.
 
 ## Open questions for Ken
 

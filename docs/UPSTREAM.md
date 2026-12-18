@@ -25,10 +25,16 @@ merged 21 pull requests into its `master` branch, at `04d1308`, and closed 13
 issues. Upstream made no release after v3.0.1, of 2026-07-24, so no release of
 go-ora holds those fixes.
 
+The list was read again on 2026-12-18. Upstream has no new issue, and
+sijms/go-ora#811 is still the last one. It has 2 new pull requests,
+sijms/go-ora#814 and sijms/go-ora#815, and neither names a fault that this
+code has. On 2026-12-17 upstream merged sijms/go-ora#734 into `master`, at
+`832a8a6`, and made no release.
+
 ## Fixed here and not upstream
 
 This section is the ledger of the faults that this driver fixed and that
-go-ora still has, as its `master` branch was on 2026-12-14. A fault that this
+go-ora still has, as its `master` branch was on 2026-12-18. A fault that this
 project found with no upstream issue is not in it. When upstream fixes one of
 these in `v3`, move its issue to the last list.
 
@@ -236,7 +242,7 @@ verdict on each of the rest, and none comes in without Ken (D5).
 | sijms/go-ora#768 | Fetches inline CLOB text as AL16UTF16, for sijms/go-ora#769 | Not applied. Step 9 fixed sijms/go-ora#769 the way the issue says, in its own code |
 | sijms/go-ora#766 | Checks the certificate against the original host, for sijms/go-ora#765 | Not needed. Step 4 fixed sijms/go-ora#765 and sijms/go-ora#757 in its own code |
 | sijms/go-ora#747 | Accepts named types through `reflect.Kind`, for sijms/go-ora#699 | Not needed. Step 9 fixed sijms/go-ora#699 through `driver.ErrSkip` |
-| sijms/go-ora#734 | Stops `putString` writing UTF-16BE into an AL32UTF8 CLOB, for sijms/go-ora#733 | Not applied, though D18 took it. sijms/go-ora#733 does not reproduce: text outside ASCII written through the LOB API reads back whole on 11g, 26ai and `oracle-adb-19c`, because a locator of variable width wants UTF-16, which this code writes. The pull request writes AL32UTF8 there. `TestClobCharset` holds the case |
+| sijms/go-ora#734 | Stops `putString` writing UTF-16BE into an AL32UTF8 CLOB, for sijms/go-ora#733 | Not applied, though D18 took it. Upstream merged it into `master` on 2026-12-17. sijms/go-ora#733 does not reproduce: text outside ASCII written through the LOB API reads back whole on 11g, 26ai and `oracle-adb-19c`, because a locator of variable width wants UTF-16, which this code writes. The pull request writes AL32UTF8 there. `TestClobCharset` holds the case |
 | sijms/go-ora#721 | Encodes a NULL or large VARRAY and a NULL object, as in `SDO_GEOMETRY` | Written again in step 9 (D18). In `v3` a VARRAY in an object went as its body alone, of any size, and the server read it as a length that it never stopped allocating for, so an insert hung and its session held its lock until the server restarted. Each collection in an object is an image of its own now, with its header and its length in the form of python-oracledb, a NULL one is 0xFF, a nil slice is NULL, and a NULL object reads no bytes it was not sent. A NULL object is the envelope with no image, where an image of 0xFD made a batch store the object of the row before. `TestObjectCollection` holds it on 11g, 26ai and `oracle-adb-26ai`, one by one and in a batch |
 | sijms/go-ora#775 | Sends 234 as the logon types byte | Skip. `v2` only, and `v3` already sends 234 |
 | sijms/go-ora#770 | Decodes XMLType by its flag bits | Written again in step 9 (D18), as `xmlParameter`, with its own tests |
@@ -260,3 +266,5 @@ verdict on each of the rest, and none comes in without Ken (D5).
 | sijms/go-ora#804 | Adds `BFile.ReadBytesFromPosIntoContext`, which reads into the buffer of the caller | Skip for now. `NewReader` reads a BFILE in pieces already (D22) |
 | sijms/go-ora#812 | Returns an error for an object type with no metadata, for sijms/go-ora#810 | Skip. `v2` only, and this driver returns an error already |
 | sijms/go-ora#813 | Reads a buffered byte with no allocation, in `v2` | Skip. `v2` only. A benchmark of this code comes first, as for sijms/go-ora#800 |
+| sijms/go-ora#814 | Keeps the name `CLOB` for an inline CLOB that sijms/go-ora#768 defines in the national charset, and checks for a nil `tcpNego` there | Not needed. The fix for sijms/go-ora#769 here also defines an inline CLOB in AL16UTF16, but `databaseTypeName` names the type when the column is described, before the define changes its charset form. The define reads `nStrConv`, which it checks for nil. `TestColumnType` reads a `CLOB` as `CLOB` with `LOB FETCH=INLINE`, the default, on every release in CI |
+| sijms/go-ora#815 | Makes `go build ./...` pass in the root module of go-ora, and prints the server of a wallet error as `addr:port` | Not needed. The build fixes are for the modules and examples of go-ora. `internal/config/connect_config.go` already prints the address and port of the server |

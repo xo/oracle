@@ -11,9 +11,10 @@
 # with Linux containers, and only the ubuntu runner has it. The macOS and
 # Windows runners cannot start an Oracle server, so they run the unit job only.
 #
-# On the nightly run, a server that does not start does not fail the workflow.
-# The job writes a warning and skips the tests. On a push or a pull request, a
-# server that does not start still fails the job.
+# On a push and on the nightly run, a server that does not start does not fail
+# the workflow. The job writes a warning and skips the tests. On a pull
+# request, a server that does not start still fails the job, so that a review
+# does not miss tests that did not run.
 #
 # The list of releases is read from dbrun and is not written here, so this
 # file cannot drift from dbmeta.
@@ -147,10 +148,10 @@ jobs:
 
       # dbrun waits for a real connection before it returns. A container
       # sometimes fails its own setup, as 18c did with ORA-65048, and then
-      # the nightly run goes on.
+      # the run goes on, except on a pull request.
       - name: Start ${{ matrix.server }}
         id: start
-        continue-on-error: ${{ github.event_name == 'schedule' }}
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
         env:
           DBMETA_RUNNER: docker
           DBMETA_OWNER_NAME: ci
@@ -166,7 +167,7 @@ jobs:
 
       - name: Warn that ${{ matrix.server }} did not start
         if: steps.start.outcome == 'failure' && steps.start.conclusion == 'success'
-        run: echo "::warning title=${{ matrix.server }} did not start::The nightly run skipped the tests on ${{ matrix.server }}. The log of the server follows."
+        run: echo "::warning title=${{ matrix.server }} did not start::The run skipped the tests on ${{ matrix.server }}. The log of the server follows."
 
       - name: Show the server log on failure
         if: failure() || steps.start.outcome == 'failure'
