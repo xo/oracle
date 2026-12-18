@@ -1,13 +1,19 @@
-# Tests oracle on every push and pull request. See D7 in docs/PLAN.md.
+# Tests oracle on every push and pull request. See D7 and D38 in docs/PLAN.md.
 #
-# The unit job runs on the three operating systems, because the driver is pure
-# Go and a consumer builds it on each of them. It opens no database connection.
+# The unit job runs on Linux and Windows, because the driver is pure Go and a
+# consumer builds it on each of them. It opens no database connection.
+# macos.yml runs it on macOS, in a workflow of its own, because GitHub often
+# has no macOS runner free and then cancels the job.
 #
 # The oracle job runs the integration tests against every Oracle release that
 # dbmeta knows about. dbrun, the tool of dbmeta, starts each release as a
 # container, and it is the only thing that does (D6). Containers need Docker
 # with Linux containers, and only the ubuntu runner has it. The macOS and
 # Windows runners cannot start an Oracle server, so they run the unit job only.
+#
+# On the nightly run, a server that does not start does not fail the workflow.
+# The job writes a warning and skips the tests. On a push or a pull request, a
+# server that does not start still fails the job.
 #
 # The list of releases is read from dbrun and is not written here, so this
 # file cannot drift from dbmeta.
@@ -33,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - name: Check out
         uses: actions/checkout@v5
@@ -139,8 +145,12 @@ jobs:
       - name: Make it executable
         run: chmod +x "${{ runner.temp }}/bin/dbrun"
 
-      # dbrun waits for a real connection before it returns.
+      # dbrun waits for a real connection before it returns. A container
+      # sometimes fails its own setup, as 18c did with ORA-65048, and then
+      # the nightly run goes on.
       - name: Start ${{ matrix.server }}
+        id: start
+        continue-on-error: ${{ github.event_name == 'schedule' }}
         env:
           DBMETA_RUNNER: docker
           DBMETA_OWNER_NAME: ci
@@ -151,10 +161,15 @@ jobs:
       # every package, so that the integration tests of the root package,
       # such as context_test.go, run too
       - name: Test against ${{ matrix.server }}
+        if: steps.start.outcome == 'success'
         run: go test -race -count=1 ./...
 
+      - name: Warn that ${{ matrix.server }} did not start
+        if: steps.start.outcome == 'failure' && steps.start.conclusion == 'success'
+        run: echo "::warning title=${{ matrix.server }} did not start::The nightly run skipped the tests on ${{ matrix.server }}. The log of the server follows."
+
       - name: Show the server log on failure
-        if: failure()
+        if: failure() || steps.start.outcome == 'failure'
         env:
           DBMETA_RUNNER: docker
         run: '"${{ runner.temp }}/bin/dbrun" logs "${{ matrix.server }}"'

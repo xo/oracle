@@ -15,7 +15,7 @@ conclusion.
 | [D4](#d4-the-module-path-is-githubcomxooracle) | Decided, the package name settled by D8 |
 | [D5](#d5-no-upstream-pull-request-is-merged-without-asking-ken) | Decided |
 | [D6](#d6-oracle-is-tested-against-databases-started-by-dbrun) | Decided |
-| [D7](#d7-ci-tests-three-operating-systems-and-every-oracle-release-dbmeta-knows) | Decided, amended by D17 |
+| [D7](#d7-ci-tests-three-operating-systems-and-every-oracle-release-dbmeta-knows) | Decided, amended by D17 and D38 |
 | [D8](#d8-the-driver-follows-the-design-of-the-dbimp-drivers) | Decided |
 | [D9](#d9-a-connector-holds-everything-that-belongs-to-one-database) | Decided |
 | [D10](#d10-a-context-ends-a-round-trip-through-deadlines-and-contextafterfunc) | Decided |
@@ -46,6 +46,7 @@ conclusion.
 | [D35](#d35-a-returning-of-rows-fills-an-out-of-a-slice) | Decided |
 | [D36](#d36-the-first-tag-is-v010) | Decided |
 | [D37](#d37-a-uuid-binds-as-a-raw16-and-a-raw16-scans-as-bytes) | Decided |
+| [D38](#d38-macos-and-a-server-that-does-not-start-do-not-fail-ci) | Decided. Amends D7 |
 
 ## Purpose
 
@@ -113,7 +114,7 @@ list of its own. When `dbrun` has no release that a fix needs, such as 11g or
 
 ## D7. CI tests three operating systems and every Oracle release dbmeta knows
 
-Status: Decided. Amended by D17.
+Status: Decided. Amended by D17 and D38.
 
 Ken decided on 2026-10-31 to discard the upstream workflow and write a new one.
 The unit job runs on `ubuntu-latest`, `macos-latest` and `windows-latest`. The
@@ -125,7 +126,8 @@ one, so macOS and Windows run the unit job and not the oracle job. The 18c and
 19c releases are verified in `dbmeta` and not in its CI, because 19c is built
 from an installer that Oracle does not publish as a free image (see
 `container/oracle.go` in `dbmeta`). Those two jobs can fail until `dbmeta` makes
-them startable on a runner. D17 amends this: CI leaves out 19c.
+them startable on a runner. D17 amends this: CI leaves out 19c. D38 amends
+it too: macOS runs in a workflow of its own.
 
 ## D8. The driver follows the design of the dbimp drivers
 
@@ -552,6 +554,28 @@ standard library binds as a `RAW(16)`, and that a `RAW(16)` still scans into
   `RAW(16)` also holds hashes and keys that are no UUID, and a value of
   `SYS_GUID()` has none of the version bits of RFC 9562. A `uuid.UUID` in
   `*any` claims what the column does not hold, and changes what v0.1.x gives.
+
+## D38. macOS and a server that does not start do not fail CI
+
+Status: Decided. Amends D7.
+
+Ken decided on 2026-12-18 that macOS and a server that does not start do not
+fail the Test workflow. GitHub often has no macOS runner free. It then cancels
+the unit job on macOS before the job starts, with "The job was not acquired by
+Runner of type hosted even after multiple attempts". That failed the Test
+workflow on 2026-12-09, 2026-12-15 and 2026-12-16. A container that fails its
+own setup failed it on 2026-12-11 (23ai) and on a push of 2026-12-15 (18c).
+
+- The unit job on macOS moves to `.github/workflows/macos.yml`. A cancel or a
+  failure there does not fail the Test workflow. `continue-on-error` does not
+  apply to a job that never starts, so the job needs a workflow of its own.
+  The job sets `continue-on-error`, so that a failure of its tests does not
+  fail its own workflow. A cancel still shows on that workflow.
+- The macOS workflow runs on a push, on a pull request and by hand, and not
+  every night.
+- On the nightly run, a server that `dbrun start` cannot start does not fail
+  its job. The job writes a warning, shows the server log and skips the
+  tests. On a push or a pull request, it still fails the job.
 
 ## Open questions for Ken
 
