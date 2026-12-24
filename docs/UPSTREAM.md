@@ -2,8 +2,8 @@
 
 This document records the open issues and pull requests of
 [`sijms/go-ora`](https://github.com/sijms/go-ora) and what this project does
-about each. Nothing from an upstream pull request comes in without Ken's
-agreement (D5). A fix can be written here from the issue instead.
+about each. Nothing from an upstream pull request comes in without the
+maintainers' agreement (D5). A fix can be written here from the issue instead.
 
 The list was read on 2026-10-31: 58 open issues and 12 open pull requests. It
 was read again on 2026-11-02, for one new issue and three new pull requests,
@@ -110,8 +110,8 @@ blocks a connection, P2 is a fault with a workaround.
 
 ## Faults that need a reproduction first
 
-Ken asked on 2026-11-01 to finish the open issues (D27). Step 9 tried each
-one that this section listed:
+The maintainers asked on 2026-11-01 to finish the open issues (D27). Step 9
+tried each one that this section listed:
 
 - sijms/go-ora#700 and sijms/go-ora#706 (EOF under load) reproduced. With 150
   connections on 26ai Free, over its limit of sessions, the server closed
@@ -177,28 +177,28 @@ sijms/go-ora#777 (Transparent Application Continuity), sijms/go-ora#707 and
 sijms/go-ora#619 (failover), sijms/go-ora#681, sijms/go-ora#559 and
 sijms/go-ora#664 (streaming LOBs and rows), sijms/go-ora#666 (scrollable
 cursors), sijms/go-ora#611 (skip the NLS query at connect), sijms/go-ora#584
-(`v$session.terminal`), sijms/go-ora#560 (`/ as sysdba`), sijms/go-ora#530
-(OCI IAM tokens), sijms/go-ora#640 (pool settings), sijms/go-ora#618
-(TimesTen) and sijms/go-ora#403 (ASM). Step 9 built #611 as the key
-`skip_nls`, and then deleted the query, and the key with it, so a logon runs
-no query. `TestLogonRunsNoQuery` holds it. It made a handshake that fails
-after the dial try the next address, as a gateway or a VPN that accepts the
-dial and resets the connection needs (#619), which also serves the failover of
-a descriptor of many addresses (#707), and `TestFailover` holds both. #530
-asked for the logon with an OCI IAM token, which the `v3` code had already as
-`auth=token` with `token` and `token_key`, and which no `dbrun` release can
-test. Rows were read one fetch at a time already, so a query of 400,000 plain
-rows held under 1 MiB (#664). Rows with LOB values did not: a fetch counted a
-LOB as its locator, or as 2 bytes when it came inline as a LONG, and so asked
-for up to 65,537 rows and held every value at once. 300 rows of 1 MB CLOBs
-held 300 MB. A fetch with LOB values inside it is sized by the size of the
-values now, and a LOB fetched as a locator is loaded one row at a time, in
-`Next`. The same rows hold 5 MB inline and 7 MB streamed, and `TestLobRows`
-holds it. `Clob`, `Blob` and `BFile` have `NewReader(ctx)`, which reads one
-LOB in pieces of 1 MiB (#681 and #559, D22). A read after the rows close fails
-with `ErrRowsClosed`, where `Clob.Read` raced with the next user of the
-connection. `TestLobReader` holds it, on 11g, 18c and 26ai. Ken decided to
-take #611, #530, #681, #559, #664, #707 and #619 (D21).
+(`v$session.terminal`), sijms/go-ora#560 (`/ as sysdba`), sijms/go-ora#530 (OCI
+IAM tokens), sijms/go-ora#640 (pool settings), sijms/go-ora#618 (TimesTen) and
+sijms/go-ora#403 (ASM). Step 9 built #611 as the key `skip_nls`, and then
+deleted the query, and the key with it, so a logon runs no query.
+`TestLogonRunsNoQuery` holds it. It made a handshake that fails after the dial
+try the next address, as a gateway or a VPN that accepts the dial and resets
+the connection needs (#619), which also serves the failover of a descriptor of
+many addresses (#707), and `TestFailover` holds both. #530 asked for the logon
+with an OCI IAM token, which the `v3` code had already as `auth=token` with
+`token` and `token_key`, and which no `dbrun` release can test. Rows were read
+one fetch at a time already, so a query of 400,000 plain rows held under 1 MiB
+(#664). Rows with LOB values did not: a fetch counted a LOB as its locator, or
+as 2 bytes when it came inline as a LONG, and so asked for up to 65,537 rows
+and held every value at once. 300 rows of 1 MB CLOBs held 300 MB. A fetch with
+LOB values inside it is sized by the size of the values now, and a LOB fetched
+as a locator is loaded one row at a time, in `Next`. The same rows hold 5 MB
+inline and 7 MB streamed, and `TestLobRows` holds it. `Clob`, `Blob` and
+`BFile` have `NewReader(ctx)`, which reads one LOB in pieces of 1 MiB (#681 and
+#559, D22). A read after the rows close fails with `ErrRowsClosed`, where
+`Clob.Read` raced with the next user of the connection. `TestLobReader` holds
+it, on 11g, 18c and 26ai. The maintainers decided to take #611, #530, #681,
+#559, #664, #707 and #619 (D21).
 
 D27 settles the rest. #584 is built: `Client.Terminal` names the terminal of
 the session, and `Client.Host` and `Client.User` reach `v$session` as the
@@ -233,9 +233,10 @@ sijms/go-ora#802 and sijms/go-ora#803 are faults of the `v2` code.
 
 ## Pull requests
 
-None is applied as it is. Ken decided to take sijms/go-ora#734, #721, #770
-and #773, each written again for this code (D18). The table gives the
-verdict on each of the rest, and none comes in without Ken (D5).
+None is applied as it is. The maintainers decided to take sijms/go-ora#734,
+#721, #770 and #773, each written again for this code (D18). The table gives
+the verdict on each of the rest, and none comes in without the maintainers
+(D5).
 
 | Pull request | What it does | Verdict |
 | --- | --- | --- |

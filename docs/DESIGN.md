@@ -1,7 +1,7 @@
 # Driver design
 
-This document is the design of the rewritten driver. Ken accepted it on
-2026-10-31, and D8 to D16 in [PLAN.md](PLAN.md) record it. The design
+This document is the design of the rewritten driver. The maintainers accepted
+it on 2026-10-31, and D8 to D16 in [PLAN.md](PLAN.md) record it. The design
 follows the drivers of [`xo/dbimp`](https://github.com/xo/dbimp) and
 [`xo/cassandra`](https://github.com/xo/cassandra), so that an `xo` driver looks
 the same whatever database it reaches. Where this document cites a decision of
@@ -704,12 +704,12 @@ ORA-28001 and ORA-28041. usql declares the interface, so the driver imports
 nothing of it. `TestAuthenticationRefused` and `TestConnectRefused` hold it.
 
 A `*ServerError` has the method `ErrVerbose(query string) string`, which usql
-finds with `errors.As` for `\errverbose`. usql declares the interface. Ken
-asked that every database show its errors as psql shows an error of
-PostgreSQL, so the method writes the form of libpq. The first line is
-`ERROR:`, two spaces and the first error of the stack. A position gives
-`LINE n:` with the line of the statement, and a `^` under the character on
-the next line. Each other line of the message is a field of psql:
+finds with `errors.As` for `\errverbose`. usql declares the interface. The
+maintainers asked that every database show its errors as psql shows an error of
+PostgreSQL, so the method writes the form of libpq. The first line is `ERROR:`,
+two spaces and the first error of the stack. A position gives `LINE n:` with
+the line of the statement, and a `^` under the character on the next line. Each
+other line of the message is a field of psql:
 
 - An ORA-06512 line of the PL/SQL call stack goes in `CONTEXT`, which holds
   the whole stack, a line for each call, as psql writes a PL/pgSQL stack.
@@ -940,10 +940,10 @@ them on a machine.
 
 ## Idiomatic names and structure
 
-Ken asked on 2026-10-31 that the internal packages read as idiomatic Go, with
-names that agree inside and outside the module. The code of `go-ora` carries
-the conventions of other languages. An inventory after step 6 found this, and
-each item names its fix.
+The maintainers asked on 2026-10-31 that the internal packages read as
+idiomatic Go, with names that agree inside and outside the module. The code of
+`go-ora` carries the conventions of other languages. An inventory after step 6
+found this, and each item names its fix.
 
 ### Folders and packages
 
@@ -1049,7 +1049,7 @@ Also done, the same day:
 - `internal/configurations` is `internal/config`. `TestIssues` is
   `integration`, a package of tests alone, with a README for `dbrun`.
 
-Then, with Ken's agreement on the names:
+Then, with the maintainers' agreement on the names:
 
 - No method starts with `Get`. A read from the stream of a session starts
   with `Read`: `ReadInt`, `ReadCLR`, `ReadDLC`, and `ReadByte`, which is now

@@ -5,7 +5,8 @@ is written for a coding agent, and everything in it applies to a person.
 `CLAUDE.md` holds one line that imports it, for Claude Code.
 
 [`docs/PLAN.md`](docs/PLAN.md) holds every decision this project has made and
-the open questions. Do not decide an open question on your own. Ask Ken.
+the open questions. Do not decide an open question on your own. Ask the
+maintainers.
 
 ## Before you send a change
 
@@ -45,7 +46,7 @@ ORACLE_DSN='oracle://...' go test -count=1 . ./integration
 This project fixes the open issues of `sijms/go-ora` where it can.
 [`docs/UPSTREAM.md`](docs/UPSTREAM.md) records which issues and pull requests
 are valid and what was done about each. Do not bring in an upstream pull
-request without asking Ken.
+request without asking the maintainers.
 
 ## Agent skills
 

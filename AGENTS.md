@@ -8,7 +8,7 @@ made because fixes were not being accepted upstream (D1). It is under rewrite.
 
 These rules hold in every `xo` repository, for every coding agent (D3).
 
-1. Stage changes for review. Commit and push only when Ken says so.
+1. Stage changes for review. Commit and push only when the maintainers say so.
 2. Load the `simple-english` skill before you write any text that a person
    reads: a document, a code comment, an error message or a commit message.
    Follow it for that text.
@@ -40,11 +40,11 @@ yourself and do not write it as though it were settled.
 ## Hard rules
 
 1. Never merge, cherry pick or copy a pull request from `sijms/go-ora` without
-   asking Ken first. Triage it in `docs/UPSTREAM.md` and wait for his answer
-   (D5).
-2. The module imports the standard library and
-   `github.com/cockroachdb/apd/v3`, for decimals (D16), and nothing else. Do
-   not add a `require` line to `go.mod` without asking Ken.
+   asking the maintainers first. Triage it in `docs/UPSTREAM.md` and wait for
+   their answer (D5).
+2. The module imports the standard library and `github.com/cockroachdb/apd/v3`,
+   for decimals (D16), and nothing else. Do not add a `require` line to
+   `go.mod` without asking the maintainers.
 3. The module path is `github.com/xo/oracle`. Do not write `sijms/go-ora`
    in code, except where a comment credits the origin of the code.
 4. A change that fixes an upstream issue names the issue in its test and in

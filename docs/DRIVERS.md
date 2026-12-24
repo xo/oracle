@@ -139,8 +139,9 @@ Python thin and node thin send the close of a cursor with the next call, as
 | Two-phase commit (XA) | no | yes | yes | yes | yes | yes | partial | no | no | no |
 | Sessionless transactions of 23ai | no | yes | yes | yes | yes | yes | yes | no | no | no |
 
-Ken decided on 2026-11-01 not to build two-phase commit or sessionless
-transactions, since no caller needs them and neither fits `database/sql`.
+The maintainers decided on 2026-11-01 not to build two-phase commit or
+sessionless transactions, since no caller needs them and neither fits
+`database/sql`.
 
 ## Messages and events
 

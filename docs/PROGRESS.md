@@ -38,13 +38,14 @@ Step 6 is done (`c95385a`). A `NUMBER` is an `int64` or an `*apd.Decimal` by
 its column type, the intervals decode right, and `DataSet` implements
 `RowsColumnScanner`.
 
-Ken asked on 2026-10-31 to use `sql.Null[T]` and drop the driver's own nullable
-types. That is done and staged. `NullTimeStampTZ` is gone, `TimeStampTZ` binds
-as `TIMESTAMP WITH TIME ZONE` for the first time, and the per-type cases of the
-`sql.NullX` types are gone. On the way, an OUT string of size 10 did not
-hold 'abc', which also made the logon NLS query fail on 11g. That is fixed,
-which was sijms/go-ora#703. The tests pass on 11g and 26ai, and `TestIssues`,
-now `integration`, on 26ai gives the same 42 passes and 3 failures.
+The maintainers asked on 2026-10-31 to use `sql.Null[T]` and drop the driver's
+own nullable types. That is done and staged. `NullTimeStampTZ` is gone,
+`TimeStampTZ` binds as `TIMESTAMP WITH TIME ZONE` for the first time, and the
+per-type cases of the `sql.NullX` types are gone. On the way, an OUT string of
+size 10 did not hold 'abc', which also made the logon NLS query fail on 11g.
+That is fixed, which was sijms/go-ora#703. The tests pass on 11g and 26ai, and
+`TestIssues`, now `integration`, on 26ai gives the same 42 passes and 3
+failures.
 
 The `sql.Null` work is done (`ff69666`). The cleanup of step 11 is done in
 `d993e1c` and `2ca0f62`, and its last part is staged: no method starts with
@@ -108,15 +109,15 @@ The eleventh part of step 9 is done (`63282cc`, pushed). `Clob`, `Blob` and
 `oracle.Blob`, and loads the value for any other destination. A read after the
 rows close fails with `ErrRowsClosed`. With this, D21 is done.
 
-The twelfth part of step 9 is done (`dfba5e0`, pushed). A refused logon on
-23ai and later gives ORA-01017, where the driver read the reply to the
-protocol negotiation twice and gave "message code error". `Query` of a
-statement that is not a query gives no rows, where `Next` failed with
-ORA-01002. A `DATE` is in UTC (#672), and the zone of the database reads right
-when it is a region (#655). The logon runs no query, so `skip_nls` is gone
-(#611), and the exchanges of 11g, 18c, 21c, 23ai and 26ai are recorded again.
-Ken decided that no test runs on 19c (D23), so its exchanges are deleted. #683
-is not a fault: a lower case user name logs on quoted.
+The twelfth part of step 9 is done (`dfba5e0`, pushed). A refused logon on 23ai
+and later gives ORA-01017, where the driver read the reply to the protocol
+negotiation twice and gave "message code error". `Query` of a statement that is
+not a query gives no rows, where `Next` failed with ORA-01002. A `DATE` is in
+UTC (#672), and the zone of the database reads right when it is a region
+(#655). The logon runs no query, so `skip_nls` is gone (#611), and the
+exchanges of 11g, 18c, 21c, 23ai and 26ai are recorded again. The maintainers
+decided that no test runs on 19c (D23), so its exchanges are deleted. #683 is
+not a fault: a lower case user name logs on quoted.
 
 The thirteenth part of step 9 is done (`c037ddd`, pushed). In a PL/SQL block a
 string or a `[]byte` binds as a `VARCHAR2` or a `RAW` up to 32,767 bytes on
@@ -216,9 +217,9 @@ written again, and found three faults, which are fixed:
 - A JSON column past 32 KiB came back cut, with no error, when the LOBs came
   inline.
 
-The twenty-first part of step 9 is done (`6cbdf35`). Ken decided the Go types
-of a VECTOR (D30), and the driver reads and writes `[]int8`, `[]byte` of
-`BINARY` and `SparseVector`. The tests of VECTOR, JSON and NCHAR of
+The twenty-first part of step 9 is done (`6cbdf35`). The maintainers decided
+the Go types of a VECTOR (D30), and the driver reads and writes `[]int8`,
+`[]byte` of `BINARY` and `SparseVector`. The tests of VECTOR, JSON and NCHAR of
 python-oracledb are written again, and found these faults, which are fixed:
 
 - `INT8` read as unsigned, and a `BINARY` vector read wrong.
@@ -233,8 +234,8 @@ python-oracledb are written again, and found these faults, which are fixed:
   with ORA-40596.
 - An OUT JSON read as empty.
 
-Ken decided that the type `NVarChar` binds as NVARCHAR2 (D31), and the
-cases that bind PL/SQL arrays of NVARCHAR2 are written with it.
+The maintainers decided that the type `NVarChar` binds as NVARCHAR2 (D31), and
+the cases that bind PL/SQL arrays of NVARCHAR2 are written with it.
 
 The twenty-second part of step 9 is done (`2ab0f95`). The test files of
 python-oracledb outside `data_types` are sorted in the BACKLOG, and the first
@@ -249,13 +250,13 @@ these faults:
 - A `CALL` with a name that appears twice failed with ORA-01008, and with an
   OUT it read the OUT into the wrong bind.
 
-The errors of `misc/test_1100_error.py` are written again too. A killed
-session marked its connection bad, but the driver sent the next statement on
-it all the same, and the server answered ORA-01012. The driver now returns
+The errors of `misc/test_1100_error.py` are written again too. A killed session
+marked its connection bad, but the driver sent the next statement on it all the
+same, and the server answered ORA-01012. The driver now returns
 `driver.ErrBadConn` for a bad connection, and marks it bad on each code that
-python-oracledb reads as a closed connection. Ken decided that a unit that
-does not compile is an error (D32): the statement returns ORA-24344, which
-`ErrCompilation` matches, where go-ora returned nothing. A warning of the
+python-oracledb reads as a closed connection. The maintainers decided that a
+unit that does not compile is an error (D32): the statement returns ORA-24344,
+which `ErrCompilation` matches, where go-ora returned nothing. A warning of the
 server goes to the `Logger`, where go-ora wrote it to `os.Stderr`.
 
 The full suites pass on every release. ORA-00600 [kkxcmp0] came back once,
@@ -263,11 +264,11 @@ in `TestClientCharsetWithStringArray` on 19c, and did not come back in 15
 runs of the test and two runs of the suite.
 
 The twenty-third part of step 9 is done (`d6edb15`). The cases of
-`cursor/test_2700_features_12_1.py` are written again: PL/SQL arrays of
-NUMBER, DATE and VARCHAR2, IN, IN OUT and OUT, implicit results, and records
-and index-by tables of a package. Ken decided that `RegisterType` takes the
-types of a package as `PKG.TYPE`, and that a map binds and reads an index-by
-table with its keys (D33). These faults are fixed:
+`cursor/test_2700_features_12_1.py` are written again: PL/SQL arrays of NUMBER,
+DATE and VARCHAR2, IN, IN OUT and OUT, implicit results, and records and
+index-by tables of a package. The maintainers decided that `RegisterType` takes
+the types of a package as `PKG.TYPE`, and that a map binds and reads an
+index-by table with its keys (D33). These faults are fixed:
 
 - The bind of an object sent the version of its type as 0. A type of SQL
   takes it, and a type of a package failed with ORA-00600 [kocpnsh014].
@@ -301,11 +302,11 @@ these faults, which are fixed:
   was 32,767.
 
 The twenty-sixth part of step 9 is done (`441787d`), and it finishes the tests
-of python-oracledb (D28). Ken asked for the rest in one part. The cases of
-`connection/test_1000_basic.py`, `aq/`, `ext/test_ext_2100_bfile_type.py` and
-`misc/test_1600_defaults.py` that test this driver are written, and the other
-files test the API of Python or what this driver does not do. They found these
-faults, which are fixed:
+of python-oracledb (D28). The maintainers asked for the rest in one part. The
+cases of `connection/test_1000_basic.py`, `aq/`,
+`ext/test_ext_2100_bfile_type.py` and `misc/test_1600_defaults.py` that test
+this driver are written, and the other files test the API of Python or what
+this driver does not do. They found these faults, which are fixed:
 
 - A connection that closed with a transaction open committed it.
 - `aq` had no test. A `*sql.Conn` did not make a queue. A dequeue of an
@@ -316,23 +317,23 @@ faults, which are fixed:
   open, and `CreateBFile` wrote its names in AL16UTF16.
 
 The batch errors and the count of each row of `test_2700_features_12_1.py`
-waited for Ken, and item 4 below built them.
+waited for the maintainers, and item 4 below built them.
 
-Ken asked, from the usql session, for the method `AuthenticationRefused()
-bool` of usql W66. A `*ServerError` and an `Error` have it, true for
-ORA-01017 and ORA-01005 and for `ErrAuthentication`. ORA-28041 no longer
-matches `ErrAuthentication`, since the driver raises it for logon data that
-it cannot read, and DESIGN no longer says that ORA-28000 matches, which the
-code never did. usql waits for a release of this module. At its request,
-`Error` of a `*ServerError` returns the message of the server alone, with no
-line of the position, which `ErrPos` still returns.
-`TestSessionPars` of go-ora checked its error the wrong way round, and
-passed only while `Error` added that line. It checks the message now.
-`TestLobReader` hung on 11g, at `898b212` too.
+The maintainers asked, from the usql session, for the method
+`AuthenticationRefused() bool` of usql W66. A `*ServerError` and an `Error`
+have it, true for ORA-01017 and ORA-01005 and for `ErrAuthentication`.
+ORA-28041 no longer matches `ErrAuthentication`, since the driver raises it for
+logon data that it cannot read, and DESIGN no longer says that ORA-28000
+matches, which the code never did. usql waits for a release of this module. At
+its request, `Error` of a `*ServerError` returns the message of the server
+alone, with no line of the position, which `ErrPos` still returns.
+`TestSessionPars` of go-ora checked its error the wrong way round, and passed
+only while `Error` added that line. It checks the message now. `TestLobReader`
+hung on 11g, at `898b212` too.
 
-Ken asked for items 1 to 7 of the BACKLOG in one chain, with a commit for
-each and no push until he confirms. He chose the forms of D34 and D35 and the
-tag v0.1.0 at the start.
+The maintainers asked for items 1 to 7 of the BACKLOG in one chain, with a
+commit for each and no push until they confirm. They chose the forms of D34 and
+D35 and the tag v0.1.0 at the start.
 
 1. `TestLobReader` did not hang. Each read of a NOCACHE LOB of 11g went to a
    disk that took 140 ms at times, and pieces of 7 bytes made thousands of
@@ -356,9 +357,9 @@ tag v0.1.0 at the start.
    replace `Connection`, `DataSet` and `Transaction` of go-ora. The Oracle
    type IDs are of the type `types.TypeID`. The keys of NTS stay in the
    BACKLOG, for when a caller needs them.
-7. Ken chose v0.1.0 as the first tag (D36). A local tag was made, and Ken
-   had it deleted before any push. It is made when he says, and `dburl`
-   and `usql` are told then.
+7. The maintainers chose v0.1.0 as the first tag (D36). A local tag was made,
+   and the maintainers had it deleted before any push. It is made when they
+   say, and `dburl` and `usql` are told then.
 
 The triage was read again on 2026-11-02. sijms/go-ora#781 did not
 reproduce, sijms/go-ora#779 and #780 are not needed, and the last fault of
@@ -368,20 +369,20 @@ bad.
 Step 9 is done, and D27 records the end of the upstream issues. The fixes
 that have no test are in `BACKLOG.md`.
 
-Ken asked on 2026-11-02 for a sweep of the documents and of what the rewrite
-left behind. The documents now agree with the code and with each other. The
-24 files of go-ora that were named for an upstream issue are in files by
-area, and each test names its issue in its doc comment. `module_test`, a
-second module that nothing ran, failed on the mapping of a `NUMBER` that
+The maintainers asked on 2026-11-02 for a sweep of the documents and of what
+the rewrite left behind. The documents now agree with the code and with each
+other. The 24 files of go-ora that were named for an upstream issue are in
+files by area, and each test names its issue in its doc comment. `module_test`,
+a second module that nothing ran, failed on the mapping of a `NUMBER` that
 go-ora had. Its tests check the new mapping now, in
 `integration/number_test.go`, and the module is gone. The code that was
 commented out, most of it copied from decompiled C#, is gone, and so is
 `integration/clob.json`, which no test read.
 
-The suites passed on `oracle-nne-26ai`, `oracle-adb-19c` and
-`oracle-adb-26ai` in both LOB modes, and CI passed on `c3ce25b`. Ken then
-had v0.1.0 tagged on that commit and released on GitHub (D36). The `dburl`
-and `usql` sessions were told, and usql can drop its `IsPasswordErr` hook.
+The suites passed on `oracle-nne-26ai`, `oracle-adb-19c` and `oracle-adb-26ai`
+in both LOB modes, and CI passed on `c3ce25b`. The maintainers then had v0.1.0
+tagged on that commit and released on GitHub (D36). The `dburl` and `usql`
+sessions were told, and usql can drop its `IsPasswordErr` hook.
 
 The CI run after the tag failed on 26ai in `TestLobReadDeadline`. A break
 that the server answered before the write of the break returned stayed
@@ -390,79 +391,79 @@ session now marks the break pending before it sends it. The 18c job of the
 same run failed in `dbrun`, before any test, with ORA-04021 while the
 database started.
 
-CI passed on every release with the fix (`9d845bb`), and Ken had it tagged
-v0.1.1 and released on GitHub the same day. The `dburl` and `usql` sessions
-were told to take v0.1.1.
+CI passed on every release with the fix (`9d845bb`), and the maintainers had it
+tagged v0.1.1 and released on GitHub the same day. The `dburl` and `usql`
+sessions were told to take v0.1.1.
 
-dbmeta found that a CLOB with an IS JSON check failed in the inline LOB
-mode on 19c (`7fd780a`). Ken then decided D37, and a `uuid.UUID` binds as a
-`RAW(16)` (`7a48c4c`). CI passed on both, and Ken had `7a48c4c` tagged
-v0.2.0 and released on GitHub on 2026-11-04. The `dbmeta` and `usql`
+dbmeta found that a CLOB with an IS JSON check failed in the inline LOB mode on
+19c (`7fd780a`). The maintainers then decided D37, and a `uuid.UUID` binds as a
+`RAW(16)` (`7a48c4c`). CI passed on both, and the maintainers had `7a48c4c`
+tagged v0.2.0 and released on GitHub on 2026-11-04. The `dbmeta` and `usql`
 sessions were told.
 
 usql asked for the length of a `RAW`, so that it can show a `RAW(16)` as a
-UUID. `ColumnTypeLength` now gives it, and the length of a LOB (`6e9d3a9`).
-Ken then asked which interfaces of `database/sql` the driver lacks. It
-lacked only the decimal methods `Decompose` and `Compose`, which it now
-takes (`4354e03`). CI passed, and the suite passed on 26ai and 11g in every
-LOB mode. Ken had `4354e03` tagged v0.3.0 and released on GitHub on
+UUID. `ColumnTypeLength` now gives it, and the length of a LOB (`6e9d3a9`). The
+maintainers then asked which interfaces of `database/sql` the driver lacks. It
+lacked only the decimal methods `Decompose` and `Compose`, which it now takes
+(`4354e03`). CI passed, and the suite passed on 26ai and 11g in every LOB mode.
+The maintainers had `4354e03` tagged v0.3.0 and released on GitHub on
 2026-11-04. The `usql` session was told.
 
-usql added `\errverbose`, which finds the method `ErrVerbose` on an error
-with `errors.As`. A `*ServerError` now has it, and writes the error as
-SQL*Plus does (`5b5b1a3`). CI passed, and the suite passed on 26ai and 11g.
-Ken had `5b5b1a3` tagged v0.4.0 and released on GitHub on 2026-11-08. The
-`usql` session was told.
+usql added `\errverbose`, which finds the method `ErrVerbose` on an error with
+`errors.As`. A `*ServerError` now has it, and writes the error as SQL*Plus does
+(`5b5b1a3`). CI passed, and the suite passed on 26ai and 11g. The maintainers
+had `5b5b1a3` tagged v0.4.0 and released on GitHub on 2026-11-08. The `usql`
+session was told.
 
-Ken then asked that `\errverbose` look the same on every database, as psql
-writes it. `ErrVerbose` now writes the form of psql, with `LINE`, `^`,
-`DETAIL`, `HINT` and `CONTEXT` (`04d615c`). CI passed, and the suite passed
-on 26ai and 11g. Ken had `04d615c` tagged v0.4.1 and released on GitHub on
-2026-11-08. The `usql` session was told.
+The maintainers then asked that `\errverbose` look the same on every database,
+as psql writes it. `ErrVerbose` now writes the form of psql, with `LINE`, `^`,
+`DETAIL`, `HINT` and `CONTEXT` (`04d615c`). CI passed, and the suite passed on
+26ai and 11g. The maintainers had `04d615c` tagged v0.4.1 and released on
+GitHub on 2026-11-08. The `usql` session was told.
 
 The nightly CI failed on oracle-26ai from 2026-11-29, after dbmeta moved it
 from 23.26.3 to 23.26.4. 23.26.4 sends the scale of a `VECTOR` column as a
-number with a length byte, and the driver read it as one byte, so a query of
-a `VECTOR` failed. The driver now reads it as it reads the scale of a
-`NUMBER` (`454f8be`). CI passed, and the suite passed on 26ai and 23ai with
-each LOB mode. Ken had `454f8be` tagged v0.4.2 and released on GitHub on
+number with a length byte, and the driver read it as one byte, so a query of a
+`VECTOR` failed. The driver now reads it as it reads the scale of a `NUMBER`
+(`454f8be`). CI passed, and the suite passed on 26ai and 23ai with each LOB
+mode. The maintainers had `454f8be` tagged v0.4.2 and released on GitHub on
 2026-12-02.
 
-Ken then asked which faults that sijms/go-ora reported since November apply
-here. Six did. A batch stopped in a lock wait now returns on 19c
+The maintainers then asked which faults that sijms/go-ora reported since
+November apply here. Six did. A batch stopped in a lock wait now returns on 19c
 (sijms/go-ora#793). PL/SQL that raises `NO_DATA_FOUND` returns ORA-01403
-(sijms/go-ora#798). A batch of 65,536 rows runs again, and a fetch asks for
-the rows it means (sijms/go-ora#787 and sijms/go-ora#808). A character
-outside the BMP is one replacement (sijms/go-ora#786). A LONG bind in
-PL/SQL goes in its place (`da03e35`). A lint of usql then found errors that
-the driver dropped, and each is checked now (`fef31f6`). CI passed, and the
-suite passed on 26ai with each LOB mode, 19c and 11g. Ken had `fef31f6`
-tagged v0.4.3 and released on GitHub on 2026-12-09.
+(sijms/go-ora#798). A batch of 65,536 rows runs again, and a fetch asks for the
+rows it means (sijms/go-ora#787 and sijms/go-ora#808). A character outside the
+BMP is one replacement (sijms/go-ora#786). A LONG bind in PL/SQL goes in its
+place (`da03e35`). A lint of usql then found errors that the driver dropped,
+and each is checked now (`fef31f6`). CI passed, and the suite passed on 26ai
+with each LOB mode, 19c and 11g. The maintainers had `fef31f6` tagged v0.4.3
+and released on GitHub on 2026-12-09.
 
-Ken then deleted the two files of dead code that the lint of usql found,
-`internal/types/urowid_test.go` and `internal/codec/oson/date_field.go`
-(`23151cc`). CI passed. Ken had `23151cc` tagged v0.4.4 and released on
-GitHub on 2026-12-09.
+The maintainers then deleted the two files of dead code that the lint of usql
+found, `internal/types/urowid_test.go` and `internal/codec/oson/date_field.go`
+(`23151cc`). CI passed. The maintainers had `23151cc` tagged v0.4.4 and
+released on GitHub on 2026-12-09.
 
-On 2026-12-14 Ken asked for a new read of the issues of sijms/go-ora.
-sijms/go-ora#810 and sijms/go-ora#811 did not reproduce, and
+On 2026-12-14 the maintainers asked for a new read of the issues of
+sijms/go-ora. sijms/go-ora#810 and sijms/go-ora#811 did not reproduce, and
 `TestUnregisteredObject` holds #810. Upstream merged 21 pull requests on
-2026-12-12, and `docs/UPSTREAM.md` now lists the faults that this driver
-fixed and that upstream still has (`fcc95bd`). Ken then asked to clear the
-backlog. `TestNegotiate` holds sijms/go-ora#757 and sijms/go-ora#765, and
+2026-12-12, and `docs/UPSTREAM.md` now lists the faults that this driver fixed
+and that upstream still has (`fcc95bd`). The maintainers then asked to clear
+the backlog. `TestNegotiate` holds sijms/go-ora#757 and sijms/go-ora#765, and
 `TestLongPassword` holds sijms/go-ora#774 (`7214ee5`). The backlog keeps
 sijms/go-ora#692 and the keys of NTS. The dbimp session asked for a package
 comment, a table of interfaces and a statement about transactions, for its
-site, which `95c6ef6` adds as `docs/INTERFACES.md`. CI passed after one
-rerun of 18c, whose setup failed with ORA-65048. Ken had `95c6ef6` tagged
+site, which `95c6ef6` adds as `docs/INTERFACES.md`. CI passed after one rerun
+of 18c, whose setup failed with ORA-65048. The maintainers had `95c6ef6` tagged
 v0.4.5 and released on GitHub on 2026-12-16.
 
-On 2026-12-18 Ken asked that CI not fail when GitHub has no macOS runner
-free, or when a database does not start. GitHub cancels a macOS job that no
-runner takes, and `continue-on-error` does not apply to it, so the unit job
-on macOS moved to `macos.yml` (`02f3803`). On a push, on the nightly run and
-on a run by hand, a database that does not start now writes a warning and
-skips its tests, and a pull request still fails (`9f2802e`, D38). The read
-of sijms/go-ora of the same day found no new issue, and neither
-sijms/go-ora#814 nor sijms/go-ora#815 names a fault of this driver. Ken had
+On 2026-12-18 the maintainers asked that CI not fail when GitHub has no macOS
+runner free, or when a database does not start. GitHub cancels a macOS job that
+no runner takes, and `continue-on-error` does not apply to it, so the unit job
+on macOS moved to `macos.yml` (`02f3803`). On a push, on the nightly run and on
+a run by hand, a database that does not start now writes a warning and skips
+its tests, and a pull request still fails (`9f2802e`, D38). The read of
+sijms/go-ora of the same day found no new issue, and neither sijms/go-ora#814
+nor sijms/go-ora#815 names a fault of this driver. The maintainers had
 `9f2802e` tagged v0.4.6 and released on GitHub on 2026-12-18.

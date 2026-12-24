@@ -1,7 +1,7 @@
 # Plan
 
 `oracle` is the `xo` fork of the `v3` code of `sijms/go-ora`. This file holds
-the plan, the decisions, and the open questions for Ken.
+the plan, the decisions, and the open questions.
 
 Each decision has a status. An amendment must be visible from both sides: if
 D9 amends D4, then D4 says so too. A decision is never edited to change its
@@ -13,7 +13,7 @@ conclusion.
 | [D2](#d2-main-holds-the-v3-code-at-the-root-with-no-old-tags) | Decided |
 | [D3](#d3-oracle-is-set-up-for-coding-agents-as-every-xo-repository-is) | Decided |
 | [D4](#d4-the-module-path-is-githubcomxooracle) | Decided, the package name settled by D8 |
-| [D5](#d5-no-upstream-pull-request-is-merged-without-asking-ken) | Decided |
+| [D5](#d5-no-upstream-pull-request-is-merged-without-asking-the-maintainers) | Decided |
 | [D6](#d6-oracle-is-tested-against-databases-started-by-dbrun) | Decided |
 | [D7](#d7-ci-tests-three-operating-systems-and-every-oracle-release-dbmeta-knows) | Decided, amended by D17 and D38 |
 | [D8](#d8-the-driver-follows-the-design-of-the-dbimp-drivers) | Decided |
@@ -51,16 +51,16 @@ conclusion.
 ## Purpose
 
 `usql`, `dbtpl` and `dbmeta` reach Oracle through a pure Go driver. The
-upstream driver has open faults and pull requests that the maintainer has not
-taken. This project keeps a driver that `xo` can fix.
+upstream driver has open faults and pull requests that the upstream project has
+not taken. This project keeps a driver that `xo` can fix.
 
 ## D1. oracle is a fork of the v3 code of sijms/go-ora
 
 Status: Decided.
 
-Ken decided on 2026-10-31 to fork `sijms/go-ora`, because the maintainer
-declined to make the fixes that `xo` needs. The fork starts from the `v3` code
-at upstream commit `62f8a42`.
+The maintainers decided on 2026-10-31 to fork `sijms/go-ora`, because the
+upstream project declined to make the fixes that `xo` needs. The fork starts
+from the `v3` code at upstream commit `62f8a42`.
 
 ## D2. main holds the v3 code at the root, with no old tags
 
@@ -87,65 +87,65 @@ the setup.
 
 Status: Decided.
 
-Ken decided on 2026-10-31 that the project lives at
+The maintainers decided on 2026-10-31 that the project lives at
 `https://github.com/xo/oracle`. The module path changed from
 `github.com/sijms/go-ora/v3` to `github.com/xo/oracle`, and every import
 followed. The package name did not change then. D8 settles it as `oracle`.
 
-## D5. No upstream pull request is merged without asking Ken
+## D5. No upstream pull request is merged without asking the maintainers
 
 Status: Decided.
 
 The open pull requests of `sijms/go-ora` are triaged in `docs/UPSTREAM.md`.
-Nothing from one is applied here until Ken says so. A fix can be written here
-from the issue instead.
+Nothing from one is applied here until the maintainers say so. A fix can be
+written here from the issue instead.
 
 ## D6. oracle is tested against databases started by dbrun
 
 Status: Decided.
 
-Ken decided on 2026-10-31 that this driver is tested against the Oracle
-releases that `dbrun` starts. `dbrun` is the tool of `dbmeta`, and it is the
-only thing that starts a database in the `xo` projects (D68 of `dbmeta`). It
-names every release as `<product>-<release>`, shares the machine between
-sessions, and prints the connection URL. This project builds no container
-list of its own. When `dbrun` has no release that a fix needs, such as 11g or
-18c, the release is added to `dbmeta` and not here.
+The maintainers decided on 2026-10-31 that this driver is tested against the
+Oracle releases that `dbrun` starts. `dbrun` is the tool of `dbmeta`, and it is
+the only thing that starts a database in the `xo` projects (D68 of `dbmeta`).
+It names every release as `<product>-<release>`, shares the machine between
+sessions, and prints the connection URL. This project builds no container list
+of its own. When `dbrun` has no release that a fix needs, such as 11g or 18c,
+the release is added to `dbmeta` and not here.
 
 ## D7. CI tests three operating systems and every Oracle release dbmeta knows
 
 Status: Decided. Amended by D17 and D38.
 
-Ken decided on 2026-10-31 to discard the upstream workflow and write a new one.
-The unit job runs on `ubuntu-latest`, `macos-latest` and `windows-latest`. The
-oracle job runs the integration tests against every release that `dbrun list`
-names for Oracle, on every tier: 11g, 18c, 19c, 21c, 23ai and 26ai on the day of
-writing. The workflow reads the list from `dbrun` and names no release itself.
-Oracle runs only in a Linux container, and only the ubuntu runner has Docker for
-one, so macOS and Windows run the unit job and not the oracle job. The 18c and
-19c releases are verified in `dbmeta` and not in its CI, because 19c is built
-from an installer that Oracle does not publish as a free image (see
-`container/oracle.go` in `dbmeta`). Those two jobs can fail until `dbmeta` makes
-them startable on a runner. D17 amends this: CI leaves out 19c. D38 amends
-it too: macOS runs in a workflow of its own.
+The maintainers decided on 2026-10-31 to discard the upstream workflow and
+write a new one. The unit job runs on `ubuntu-latest`, `macos-latest` and
+`windows-latest`. The oracle job runs the integration tests against every
+release that `dbrun list` names for Oracle, on every tier: 11g, 18c, 19c, 21c,
+23ai and 26ai on the day of writing. The workflow reads the list from `dbrun`
+and names no release itself. Oracle runs only in a Linux container, and only
+the ubuntu runner has Docker for one, so macOS and Windows run the unit job and
+not the oracle job. The 18c and 19c releases are verified in `dbmeta` and not
+in its CI, because 19c is built from an installer that Oracle does not publish
+as a free image (see `container/oracle.go` in `dbmeta`). Those two jobs can
+fail until `dbmeta` makes them startable on a runner. D17 amends this: CI
+leaves out 19c. D38 amends it too: macOS runs in a workflow of its own.
 
 ## D8. The driver follows the design of the dbimp drivers
 
-Status: Decided. Ken accepted it on 2026-10-31, as built.
+Status: Decided. The maintainers accepted it on 2026-10-31, as built.
 
-Ken asked on 2026-10-31 that the driver be redesigned in the way of the
-`xo/dbimp` drivers, with the context flow and the idioms of Go 1.27.
-[DESIGN.md](DESIGN.md) holds the design. It keeps the contract of dbimp D8,
-the conventions of dbimp D6 and dbimp D25, and the file layout of `cassandra`.
-D9 to D16 hold its parts. Ken accepted the design and its parts on
+The maintainers asked on 2026-10-31 that the driver be redesigned in the way of
+the `xo/dbimp` drivers, with the context flow and the idioms of Go 1.27.
+[DESIGN.md](DESIGN.md) holds the design. It keeps the contract of dbimp D8, the
+conventions of dbimp D6 and dbimp D25, and the file layout of `cassandra`. D9
+to D16 hold its parts. The maintainers accepted the design and its parts on
 2026-10-31, as built.
 
-Ken decided on 2026-10-31 that the package is `oracle`, the name that it
-registers with `database/sql` and the scheme of its DSN.
+The maintainers decided on 2026-10-31 that the package is `oracle`, the name
+that it registers with `database/sql` and the scheme of its DSN.
 
 ## D9. A Connector holds everything that belongs to one database
 
-Status: Decided. Ken accepted it on 2026-10-31, as built.
+Status: Decided. The maintainers accepted it on 2026-10-31, as built.
 
 The package variable `oracleDriver` and every function that takes a `*sql.DB`
 go. The session parameters, the registered types, the TLS configuration and
@@ -166,7 +166,7 @@ decision still holds. `DESIGN.md`, under Connector, says more.
 
 ## D10. A context ends a round trip through deadlines and context.AfterFunc
 
-Status: Decided. Ken accepted it on 2026-10-31, as built.
+Status: Decided. The maintainers accepted it on 2026-10-31, as built.
 
 `StartContext` and its goroutine for each call go. The deadline of the context
 becomes the deadline of the connection, and `context.AfterFunc` sends the break.
@@ -183,31 +183,32 @@ how. The tests of `context_test.go` pass on 11g, 21c and 26ai.
 
 Status: Decided.
 
-Ken decided on 2026-10-31 that this is a new package, done differently, and
-keeps nothing of the DSN of `go-ora`. The DSN follows dbimp D27 and dbimp D35.
-The scheme must be `oracle`, the port is 1521 when the URL names none, and an
-unknown or repeated key is an error. Every key is lower case with no space,
-and no old key name is accepted.
+The maintainers decided on 2026-10-31 that this is a new package, done
+differently, and keeps nothing of the DSN of `go-ora`. The DSN follows dbimp
+D27 and dbimp D35. The scheme must be `oracle`, the port is 1521 when the URL
+names none, and an unknown or repeated key is an error. Every key is lower case
+with no space, and no old key name is accepted.
 
-The path is `/service/dbname`. Ken confirmed the same day that `dbname` is the
-instance name, which goes in the connect data as `INSTANCE_NAME`, as in the
-old `dburl` form `/service_name/instance_name`. A service name that holds a
-`/` is escaped by the code that builds the URL. Ken did not find a key that
-overrides the path necessary, so there is none.
+The path is `/service/dbname`. The maintainers confirmed the same day that
+`dbname` is the instance name, which goes in the connect data as
+`INSTANCE_NAME`, as in the old `dburl` form `/service_name/instance_name`. A
+service name that holds a `/` is escaped by the code that builds the URL. The
+maintainers did not find a key that overrides the path necessary, so there is
+none.
 
 The TLS settings follow `pgx` and the other `usql` drivers: `sslmode` with
 `disable`, `require`, `verify-ca` and `verify-full`, and `sslrootcert`,
 `sslcert`, `sslkey` and `sslservername`. dbimp has no one form to copy. Its
 drivers use `tls=true` with `insecure` or `validateservercertificate`, because
-each speaks HTTP, where TLS is one switch. Ken accepted these keys and values
-on 2026-10-31. `DESIGN.md` names every key. This changes what `dburl` sends,
-so `dburl` changes with it.
+each speaks HTTP, where TLS is one switch. The maintainers accepted these keys
+and values on 2026-10-31. `DESIGN.md` names every key. This changes what
+`dburl` sends, so `dburl` changes with it.
 
 Step 4 built `ParseDSN`, `Config` and `Config.DSN` on 2026-10-31.
 
 ## D12. The protocol code moves to internal
 
-Status: Decided. Ken accepted it on 2026-10-31, as built.
+Status: Decided. The maintainers accepted it on 2026-10-31, as built.
 
 TNS, TTC, authentication, charsets and the type codecs move under `internal/`,
 so that they can change with no new major version. The root package, `aq/`,
@@ -224,22 +225,22 @@ Status: Decided. Amends the `go 1.24` line of `go.mod`.
 
 `go.mod` says `go 1.27.1`, as in dbimp D2, and the code uses the idioms that
 `DESIGN.md` lists. The earlier size analysis asked for Go 1.26. Go 1.27.1 is
-newer, and every other `xo` driver requires it. Ken asked for the idioms of Go
-1.27, and step 1 of `DESIGN.md` made the change on 2026-10-31.
+newer, and every other `xo` driver requires it. The maintainers asked for the
+idioms of Go 1.27, and step 1 of `DESIGN.md` made the change on 2026-10-31.
 
 ## D14. The driver logs only to a logger that the caller passes
 
 Status: Decided.
 
-The `trace` package and the keys that name a trace file go. Ken decided on
-2026-10-31 that a caller that needs the packets sets `Config.Logger`, a
-`*slog.Logger`. A nil logger, the default, logs nothing, so the driver still
-holds no configuration of its own, by dbimp hard rule 2. No password or key
-reaches the logger.
+The `trace` package and the keys that name a trace file go. The maintainers
+decided on 2026-10-31 that a caller that needs the packets sets
+`Config.Logger`, a `*slog.Logger`. A nil logger, the default, logs nothing, so
+the driver still holds no configuration of its own, by dbimp hard rule 2. No
+password or key reaches the logger.
 
 ## D15. Unit tests play back recorded TNS exchanges
 
-Status: Decided. Ken accepted it on 2026-10-31, as built.
+Status: Decided. The maintainers accepted it on 2026-10-31, as built.
 
 A unit test needs no server. A fake server on a `net.Pipe` plays back packets
 recorded from the releases that `dbrun` starts. An integration test reads
@@ -249,10 +250,10 @@ recorded from the releases that `dbrun` starts. An integration test reads
 
 Status: Decided. Amends hard rule 2 of `AGENTS.md`.
 
-Ken decided on 2026-10-31 that a `NUMBER` that does not fit an `int64` scans
-into `*any` as an `*apd.Decimal`, from `github.com/cockroachdb/apd/v3`, as in
-dbimp D33. It is the one dependency of the module. `NUMBER` holds 38 digits,
-and a `float64` loses them.
+The maintainers decided on 2026-10-31 that a `NUMBER` that does not fit an
+`int64` scans into `*any` as an `*apd.Decimal`, from
+`github.com/cockroachdb/apd/v3`, as in dbimp D33. It is the one dependency of
+the module. `NUMBER` holds 38 digits, and a `float64` loses them.
 
 Step 6 built it on 2026-10-31. A `NUMBER` with a scale of 0 and a precision
 from 1 to 18 is an `int64`, and any other is an `*apd.Decimal`.
@@ -261,46 +262,47 @@ from 1 to 18 is an `int64`, and any other is an `*apd.Decimal`.
 
 Status: Decided. Amends D7. Amended by D23.
 
-Ken decided on 2026-10-31 that the oracle job of CI leaves out 19c. Its image
-is built by `dbrun build` from an installer that Oracle does not publish, and
-its first start takes about 15 minutes. A change that touches the protocol is
-tested on 19c through `dbrun` on a machine that has the image. The workflow
-names no other release, and reads the rest from `dbrun list`. D23 drops the
-test on 19c.
+The maintainers decided on 2026-10-31 that the oracle job of CI leaves out 19c.
+Its image is built by `dbrun build` from an installer that Oracle does not
+publish, and its first start takes about 15 minutes. A change that touches the
+protocol is tested on 19c through `dbrun` on a machine that has the image. The
+workflow names no other release, and reads the rest from `dbrun list`. D23
+drops the test on 19c.
 
 ## D18. Four upstream pull requests are written again here
 
 Status: Decided.
 
-Ken decided on 2026-10-31 to take sijms/go-ora#734, #721, #770 and #773, as
-D5 asks. Each is written again for this code, with a test, and none is merged
-as it is. sijms/go-ora#770 serves #771, which needs an Autonomous Database to
-test, so its test is a unit test of the flag bits.
+The maintainers decided on 2026-10-31 to take sijms/go-ora#734, #721, #770 and
+#773, as D5 asks. Each is written again for this code, with a test, and none is
+merged as it is. sijms/go-ora#770 serves #771, which needs an Autonomous
+Database to test, so its test is a unit test of the flag bits.
 
 ## D19. The driver reads DBMS_OUTPUT
 
 Status: Decided.
 
-Ken decided on 2026-10-31 that the driver reads the output of `DBMS_OUTPUT`,
-as `go-ora` v2 did through `dbms.NewOutput`, with a helper and a live test.
+The maintainers decided on 2026-10-31 that the driver reads the output of
+`DBMS_OUTPUT`, as `go-ora` v2 did through `dbms.NewOutput`, with a helper and a
+live test.
 
 ## D20. The driver reads tnsnames.ora with a parser of its own
 
 Status: Decided.
 
-Ken decided on 2026-10-31 that a DSN can name an alias of `tnsnames.ora`,
-which the driver finds through `TNS_ADMIN`, as sijms/go-ora#616 asks. The
-parser is written here, small, and does not take the 1,470 lines of that pull
-request.
+The maintainers decided on 2026-10-31 that a DSN can name an alias of
+`tnsnames.ora`, which the driver finds through `TNS_ADMIN`, as sijms/go-ora#616
+asks. The parser is written here, small, and does not take the 1,470 lines of
+that pull request.
 
 ## D21. Four upstream features are taken
 
 Status: Decided.
 
-Ken decided on 2026-10-31 to take these requests of `sijms/go-ora`: an option
-to skip the NLS query at connect (#611), a logon with an OCI IAM token
-(#530), streaming of LOBs and rows (#681, #559 and #664), and failover to
-another address (#707 and #619). He also asked that the refusal of a server
+The maintainers decided on 2026-10-31 to take these requests of `sijms/go-ora`:
+an option to skip the NLS query at connect (#611), a logon with an OCI IAM
+token (#530), streaming of LOBs and rows (#681, #559 and #664), and failover to
+another address (#707 and #619). They also asked that the refusal of a server
 that requires native network encryption (#729) be reproduced and fixed. The
 other features stay open.
 
@@ -308,11 +310,11 @@ other features stay open.
 
 Status: Decided.
 
-Ken decided on 2026-10-31 how a caller reads one LOB in pieces, for
+The maintainers decided on 2026-10-31 how a caller reads one LOB in pieces, for
 sijms/go-ora#681 and sijms/go-ora#559 (D21). `Blob`, `Clob` and `BFile` have
-`NewReader(ctx)`, which returns an `io.Reader`. Each read of the server
-watches `ctx`. A CLOB reader returns UTF-8. A reader asks for pieces of
-1 MiB, and `NewReaderSize` sets another size.
+`NewReader(ctx)`, which returns an `io.Reader`. Each read of the server watches
+`ctx`. A CLOB reader returns UTF-8. A reader asks for pieces of 1 MiB, and
+`NewReaderSize` sets another size.
 
 A LOB of a row can be read until its rows close. A read after that fails
 with an error. A LOB reads through the connection of its rows, and after
@@ -324,24 +326,24 @@ race.
 
 Status: Decided. Amends D17. Amended by D29.
 
-Ken decided on 2026-11-01 that no test runs on 19c, not even a change to the
-protocol. The tests on 18c and 26ai cover what lies between, so 19c repeats
-them. No exchange is recorded on 19c. `oracle-adb-19c` is another image, and
-the tests still run on it. D29 brings 19c back.
+The maintainers decided on 2026-11-01 that no test runs on 19c, not even a
+change to the protocol. The tests on 18c and 26ai cover what lies between, so
+19c repeats them. No exchange is recorded on 19c. `oracle-adb-19c` is another
+image, and the tests still run on it. D29 brings 19c back.
 
 ## D24. A long value binds as a temporary LOB in PL/SQL only
 
 Status: Decided.
 
-Ken decided on 2026-11-01 how a string or a `[]byte` longer than the longest
-`VARCHAR2` or `RAW` binds. In SQL it stays a `LONG` or a `LONG RAW`, so an
-`INSERT` or an `UPDATE` takes one round trip and a `LONG` column still takes
-it on 11g. SQL refuses such a bind in an expression or in the `SELECT` of a
-`MERGE`, and the caller binds `CreateClob` or `CreateBlob` there, as JDBC and
-python-oracledb ask for an explicit LOB type. In a PL/SQL block a value binds
-as a `VARCHAR2` or a `RAW` up to 32,767 bytes, and as a temporary LOB past
-that, as python-oracledb does. A per-statement option that binds a temporary
-LOB in SQL can come later, if a caller needs one.
+The maintainers decided on 2026-11-01 how a string or a `[]byte` longer than
+the longest `VARCHAR2` or `RAW` binds. In SQL it stays a `LONG` or a `LONG
+RAW`, so an `INSERT` or an `UPDATE` takes one round trip and a `LONG` column
+still takes it on 11g. SQL refuses such a bind in an expression or in the
+`SELECT` of a `MERGE`, and the caller binds `CreateClob` or `CreateBlob` there,
+as JDBC and python-oracledb ask for an explicit LOB type. In a PL/SQL block a
+value binds as a `VARCHAR2` or a `RAW` up to 32,767 bytes, and as a temporary
+LOB past that, as python-oracledb does. A per-statement option that binds a
+temporary LOB in SQL can come later, if a caller needs one.
 
 Gemini 3.1 Pro said that 12c and later take the data of a LOB in a bind with
 no locator, and that python-oracledb binds it so. The source of
@@ -353,9 +355,9 @@ OpenAI model was at hand.
 
 Status: Decided.
 
-Ken decided on 2026-11-01 how a caller binds a collection of a basic type,
-such as a `TABLE OF DATE`, which `RegisterType` registers with the name of its
-element type. The main way is a named Go element type, such as
+The maintainers decided on 2026-11-01 how a caller binds a collection of a
+basic type, such as a `TABLE OF DATE`, which `RegisterType` registers with the
+name of its element type. The main way is a named Go element type, such as
 `type Name string`, which `RegisterType` maps to the collection. The root
 package also exports `Object`, which names the type at the bind, as
 `go_ora.Object` did, for a basic type with no named Go type. Registering a
@@ -366,56 +368,57 @@ bind of the connector, PL/SQL arrays among them, so the driver does not do it.
 
 Status: Decided.
 
-Ken decided on 2026-11-01 not to build two-phase commit (XA) or the
+The maintainers decided on 2026-11-01 not to build two-phase commit (XA) or the
 sessionless transactions of 23ai. No caller of the driver needs them, a
 `sql.Tx` belongs to one connection from its start to its end, and Go has no
-transaction manager to use XA. `DRIVERS.md` compares the features of the
-other Oracle drivers, so that a later decision can start there.
+transaction manager to use XA. `DRIVERS.md` compares the features of the other
+Oracle drivers, so that a later decision can start there.
 
 ## D27. The open upstream issues are finished
 
 Status: Decided.
 
-Ken asked on 2026-11-01 to finish the open issues of `sijms/go-ora`. Each
-fault that waited for a reproduction was tried on the releases that `dbrun`
-starts, and `UPSTREAM.md` holds the result of each. Of the features that
-waited for Ken, the terminal of the session (sijms/go-ora#584) is built. The
-others are not built: `/ as sysdba` and TimesTen cannot be built over the
-network, the settings of a pool belong to `database/sql`, ASM needs only
-`privilege=sysasm`, and scrollable cursors and Transparent Application
-Continuity wait for a caller. Ken can reopen any of them.
+The maintainers asked on 2026-11-01 to finish the open issues of
+`sijms/go-ora`. Each fault that waited for a reproduction was tried on the
+releases that `dbrun` starts, and `UPSTREAM.md` holds the result of each. Of
+the features that waited for the maintainers, the terminal of the session
+(sijms/go-ora#584) is built. The others are not built: `/ as sysdba` and
+TimesTen cannot be built over the network, the settings of a pool belong to
+`database/sql`, ASM needs only `privilege=sysasm`, and scrollable cursors and
+Transparent Application Continuity wait for a caller. The maintainers can
+reopen any of them.
 
 ## D28. The tests of python-oracledb are written again
 
 Status: Decided.
 
-Ken decided on 2026-11-01 that the tests of python-oracledb that test what
-this driver does are written again here, in Go, as the tests of go-ora were.
-Those are the cases of `tnsnames.ora` and descriptors, of statements that run
-again, of DML RETURNING, of batches, of LOBs and of the types. The tests of
-pools, data frames, hooks, SODA, two-phase commit and the API of Python are
-left out. python-oracledb is under the UPL 1.0 and the Apache License 2.0.
-Each test here is written again from the cases, and its comment names the
-file and the number of the test that it follows.
+The maintainers decided on 2026-11-01 that the tests of python-oracledb that
+test what this driver does are written again here, in Go, as the tests of
+go-ora were. Those are the cases of `tnsnames.ora` and descriptors, of
+statements that run again, of DML RETURNING, of batches, of LOBs and of the
+types. The tests of pools, data frames, hooks, SODA, two-phase commit and the
+API of Python are left out. python-oracledb is under the UPL 1.0 and the Apache
+License 2.0. Each test here is written again from the cases, and its comment
+names the file and the number of the test that it follows.
 
 ## D29. 19c is tested again
 
 Status: Decided. Amends D23.
 
-Ken decided on 2026-11-01 that 19c is tested again, and its exchanges are
-recorded again, since dbmeta v0.21.0 (its D248) starts `oracle-19c` from a
-kept copy of its database in about 30 seconds, on an image of 2.28 GB. The
-first start on a machine builds that copy, in about 14 minutes. The suites
-run on 19c with the other releases of this machine. CI still leaves 19c out,
-as D17 says, because each run of CI starts on a new machine with no copy, so
-each waits 14 minutes. Ken can change that, for instance with a nightly
-job that keeps the copy in a cache.
+The maintainers decided on 2026-11-01 that 19c is tested again, and its
+exchanges are recorded again, since dbmeta v0.21.0 (its D248) starts
+`oracle-19c` from a kept copy of its database in about 30 seconds, on an image
+of 2.28 GB. The first start on a machine builds that copy, in about 14 minutes.
+The suites run on 19c with the other releases of this machine. CI still leaves
+19c out, as D17 says, because each run of CI starts on a new machine with no
+copy, so each waits 14 minutes. The maintainers can change that, for instance
+with a nightly job that keeps the copy in a cache.
 
 ## D30. The Go types of a VECTOR
 
 Status: Decided.
 
-Ken decided on 2026-11-01 that a VECTOR maps to the Go types of
+The maintainers decided on 2026-11-01 that a VECTOR maps to the Go types of
 python-oracledb:
 
 - `INT8` is `[]int8`, `FLOAT32` is `[]float32` and `FLOAT64` is `[]float64`.
@@ -433,11 +436,11 @@ python-oracledb:
 
 Status: Decided.
 
-Ken decided on 2026-11-01 that the exported type `NVarChar`, a named
-`string`, binds as `NVARCHAR2`, in the national character set of the
+The maintainers decided on 2026-11-01 that the exported type `NVarChar`, a
+named `string`, binds as `NVARCHAR2`, in the national character set of the
 database, as go-ora v2 had it. A `string` still binds as `VARCHAR2`. A
-`[]NVarChar` binds as a PL/SQL array of `NVARCHAR2`, `sql.Null[NVarChar]` as
-a NULL one, and an OUT of an `NVarChar` or a `[]NVarChar` reads one.
+`[]NVarChar` binds as a PL/SQL array of `NVARCHAR2`, `sql.Null[NVarChar]` as a
+NULL one, and an OUT of an `NVarChar` or a `[]NVarChar` reads one.
 python-oracledb does the same: a `str` binds as `DB_TYPE_VARCHAR`, and the
 caller asks for `DB_TYPE_NVARCHAR` on the bind variable. `database/sql` has no
 bind variable to ask on, so the type of the value asks.
@@ -446,14 +449,14 @@ bind variable to ask on, so the type of the value asks.
 
 Status: Decided.
 
-Ken decided on 2026-11-01 that a statement that creates a PL/SQL unit, a
-view or a type that does not compile returns an error. The server creates the
-object, marks it invalid, and sets a flag of its summary. python-oracledb
-reads the flag as the warning DPY-7000 of the cursor, and OCI returns
-ORA-24344, "success with compilation error", as godror does. `database/sql`
-has no place for a warning, so the statement returns a `*ServerError` with
-ORA-24344, which the sentinel `ErrCompilation` matches. go-ora read the flag
-and dropped it, so the caller did not know.
+The maintainers decided on 2026-11-01 that a statement that creates a PL/SQL
+unit, a view or a type that does not compile returns an error. The server
+creates the object, marks it invalid, and sets a flag of its summary.
+python-oracledb reads the flag as the warning DPY-7000 of the cursor, and OCI
+returns ORA-24344, "success with compilation error", as godror does.
+`database/sql` has no place for a warning, so the statement returns a
+`*ServerError` with ORA-24344, which the sentinel `ErrCompilation` matches.
+go-ora read the flag and dropped it, so the caller did not know.
 
 A warning that the server sends in a message of its own, as at logon for a
 password that will expire, goes to the `Logger` of the `Config` at the level
@@ -464,10 +467,10 @@ go-ora wrote it to `os.Stderr`.
 
 Status: Decided.
 
-Ken decided on 2026-11-01 that `RegisterType` registers a record and a
-collection that a PL/SQL package declares, by the name `PKG.TYPE`, and that a
-`map[int32]T` binds and reads an index-by table with its keys. The public API
-does not change.
+The maintainers decided on 2026-11-01 that `RegisterType` registers a record
+and a collection that a PL/SQL package declares, by the name `PKG.TYPE`, and
+that a `map[int32]T` binds and reads an index-by table with its keys. The
+public API does not change.
 
 - `RegisterType(db, "PKG.REC", "PKG.RECS", rec{})` registers a record and an
   index-by table of it. `RegisterType(db, "VARCHAR2", "PKG.STRINGS",
@@ -490,11 +493,11 @@ which holds no type of a package.
 
 Status: Decided.
 
-Ken decided on 2026-11-02 that a caller asks for the batch errors and the
-count of each row of a batch of DML through options in the arguments of the
-statement, as python-oracledb asks through `batcherrors` and
-`arraydmlrowcounts`. The public API gains `WithBatchErrors`,
-`WithRowCounts`, `BatchError` and `RowError`.
+The maintainers decided on 2026-11-02 that a caller asks for the batch errors
+and the count of each row of a batch of DML through options in the arguments of
+the statement, as python-oracledb asks through `batcherrors` and
+`arraydmlrowcounts`. The public API gains `WithBatchErrors`, `WithRowCounts`,
+`BatchError` and `RowError`.
 
 - `WithBatchErrors()` runs a batch past the rows that fail. The statement
   returns a `*BatchError`, which holds the index of each row that failed,
@@ -511,37 +514,37 @@ statement, as python-oracledb asks through `batcherrors` and
 
 Status: Decided.
 
-Ken decided on 2026-11-02 that a DML RETURNING that changes more than one
-row returns its values into an OUT of a slice, one element for each row, as
-python-oracledb returns a list for each OUT. `sql.Out{Dest: &ids}` with ids
-a `[]int64` binds as an OUT of an `int64`, and takes the value of each row.
-A RETURNING of no row gives an empty slice. A `[]byte` stays one `RAW`, and
-a slice of a type that `RegisterType` registered stays one collection. An
-OUT of one value still fails when more than one row returns, with an error
-that names the slice.
+The maintainers decided on 2026-11-02 that a DML RETURNING that changes more
+than one row returns its values into an OUT of a slice, one element for each
+row, as python-oracledb returns a list for each OUT. `sql.Out{Dest: &ids}` with
+ids a `[]int64` binds as an OUT of an `int64`, and takes the value of each row.
+A RETURNING of no row gives an empty slice. A `[]byte` stays one `RAW`, and a
+slice of a type that `RegisterType` registered stays one collection. An OUT of
+one value still fails when more than one row returns, with an error that names
+the slice.
 
 ## D36. The first tag is v0.1.0
 
 Status: Decided.
 
-Ken decided on 2026-11-02 that the first tag of `github.com/xo/oracle` is
-v0.1.0. A v0 tag says that the API can still change, which suits a driver
-under rewrite. The tags v3.0.0 and v3.0.1 are those of `sijms/go-ora`, whose
-`go.mod` declares `github.com/sijms/go-ora`. A v3 tag here needs the path
-`github.com/xo/oracle/v3`. The tag is made when Ken says, and then `dburl`
-and `usql` are told.
+The maintainers decided on 2026-11-02 that the first tag of
+`github.com/xo/oracle` is v0.1.0. A v0 tag says that the API can still change,
+which suits a driver under rewrite. The tags v3.0.0 and v3.0.1 are those of
+`sijms/go-ora`, whose `go.mod` declares `github.com/sijms/go-ora`. A v3 tag
+here needs the path `github.com/xo/oracle/v3`. The tag is made when the
+maintainers say, and then `dburl` and `usql` are told.
 
-Ken said so on 2026-11-02. v0.1.0 is the commit `c3ce25b`, and its release
-is on GitHub. The `dburl` and `usql` sessions were told the same day.
+The maintainers said so on 2026-11-02. v0.1.0 is the commit `c3ce25b`, and its
+release is on GitHub. The `dburl` and `usql` sessions were told the same day.
 
 ## D37. A UUID binds as a RAW(16), and a RAW(16) scans as bytes
 
 Status: Decided.
 
 Oracle has no type for a UUID, and its convention is a `RAW(16)`, which
-`SYS_GUID()` fills. Ken decided on 2026-11-04 that a `uuid.UUID` of the
-standard library binds as a `RAW(16)`, and that a `RAW(16)` still scans into
-`*any` as a `[]byte`:
+`SYS_GUID()` fills. The maintainers decided on 2026-11-04 that a `uuid.UUID` of
+the standard library binds as a `RAW(16)`, and that a `RAW(16)` still scans
+into `*any` as a `[]byte`:
 
 - A `uuid.UUID`, a `*uuid.UUID` and a `sql.Null[uuid.UUID]` bind as a `RAW`,
   and a nil pointer and a NULL as a NULL `RAW`. A `[]uuid.UUID` is a batch
@@ -559,12 +562,13 @@ standard library binds as a `RAW(16)`, and that a `RAW(16)` still scans into
 
 Status: Decided. Amends D7.
 
-Ken decided on 2026-12-18 that macOS and a server that does not start do not
-fail the Test workflow. GitHub often has no macOS runner free. It then cancels
-the unit job on macOS before the job starts, with "The job was not acquired by
-Runner of type hosted even after multiple attempts". That failed the Test
-workflow on 2026-12-09, 2026-12-15 and 2026-12-16. A container that fails its
-own setup failed it on 2026-12-11 (23ai) and on a push of 2026-12-15 (18c).
+The maintainers decided on 2026-12-18 that macOS and a server that does not
+start do not fail the Test workflow. GitHub often has no macOS runner free. It
+then cancels the unit job on macOS before the job starts, with "The job was not
+acquired by Runner of type hosted even after multiple attempts". That failed
+the Test workflow on 2026-12-09, 2026-12-15 and 2026-12-16. A container that
+fails its own setup failed it on 2026-12-11 (23ai) and on a push of 2026-12-15
+(18c).
 
 - The unit job on macOS moves to `.github/workflows/macos.yml`. A cancel or a
   failure there does not fail the Test workflow. `continue-on-error` does not
@@ -573,12 +577,12 @@ own setup failed it on 2026-12-11 (23ai) and on a push of 2026-12-15 (18c).
   fail its own workflow. A cancel still shows on that workflow.
 - The macOS workflow runs on a push, on a pull request and by hand, and not
   every night.
-- On a push, on the nightly run and on a run by hand, a server that
-  `dbrun start` cannot start does not fail its job. The job writes a warning,
-  shows the server log and skips the tests. On a pull request, it still fails
-  the job, so that a review does not miss tests that did not run. Ken
+- On a push, on the nightly run and on a run by hand, a server that `dbrun
+  start` cannot start does not fail its job. The job writes a warning, shows
+  the server log and skips the tests. On a pull request, it still fails the
+  job, so that a review does not miss tests that did not run. The maintainers
   extended this from the nightly run to a push on 2026-12-18.
 
-## Open questions for Ken
+## Open questions
 
 None.
