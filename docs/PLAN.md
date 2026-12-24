@@ -46,8 +46,9 @@ conclusion.
 | [D35](#d35-a-returning-of-rows-fills-an-out-of-a-slice) | Decided |
 | [D36](#d36-the-first-tag-is-v010) | Decided |
 | [D37](#d37-a-uuid-binds-as-a-raw16-and-a-raw16-scans-as-bytes) | Decided |
-| [D38](#d38-macos-and-a-server-that-does-not-start-do-not-fail-ci) | Decided. Amends D7 |
+| [D38](#d38-macos-and-a-server-that-does-not-start-do-not-fail-ci) | Decided. Amends D7, amended by D40 |
 | [D39](#d39-a-workflow-publishes-the-release-of-a-tag) | Decided |
+| [D40](#d40-the-macos-workflow-starts-by-hand) | Decided. Amends D38 |
 
 ## Purpose
 
@@ -561,7 +562,7 @@ into `*any` as a `[]byte`:
 
 ## D38. macOS and a server that does not start do not fail CI
 
-Status: Decided. Amends D7.
+Status: Decided. Amends D7. Amended by D40.
 
 The maintainers decided on 2026-12-18 that macOS and a server that does not
 start do not fail the Test workflow. GitHub often has no macOS runner free. It
@@ -599,6 +600,22 @@ release.
 - A lightweight tag has no message, so the workflow fails on one.
 - The workflow must be in the commit that the tag names. A run by hand
   publishes an older tag.
+
+## D40. The macOS workflow starts by hand
+
+Status: Decided. Amends D38.
+
+The maintainers decided on 2026-12-25 that macOS cannot fail CI. D38 gave macOS
+a workflow of its own, but a push and a pull request still started it. GitHub
+had no runner for it on the push of `036ff30`, so the commit showed a failure
+although the Test workflow passed.
+
+- `.github/workflows/macos.yml` starts by hand only. It no longer sets
+  `continue-on-error`, so a failure of its tests shows.
+- The unit job on Linux vets and builds the code for macOS, on `amd64` and
+  `arm64`.
+- A CI run that passes does not say that the tests pass on macOS. Run them
+  there before a release.
 
 ## Open questions
 

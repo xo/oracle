@@ -483,3 +483,7 @@ CI passed on `036ff30` on every release, and the maintainers had it tagged
 v0.4.7 on 2026-12-25. The release on GitHub is not published yet.
 `.github/workflows/release.yml` publishes the release of each later tag (D39).
 It has not run yet.
+
+The macOS workflow failed on `036ff30`, because GitHub had no runner for it, so
+v0.4.7 is not tested on macOS. `macos.yml` now starts by hand only, and the
+unit job on Linux vets and builds the code for macOS (D40).

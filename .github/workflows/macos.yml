@@ -1,19 +1,12 @@
-# Runs the unit tests of oracle on macOS. See D38 in docs/PLAN.md.
+# Runs the unit tests of oracle on macOS, and starts by hand only. See D40 in
+# docs/PLAN.md.
 #
-# This job was a part of test.yml. GitHub often has no macOS runner free, and
-# then it cancels the job before it starts, with "The job was not acquired by
-# Runner of type hosted even after multiple attempts". A cancelled job fails
-# its workflow, and continue-on-error does not apply to a job that never
-# started. In a workflow of its own, a cancel here does not fail the Test
-# workflow. It does not run every night, because a cancel at night only makes
-# noise.
+# GitHub often has no macOS runner free, and then it cancels the job before it
+# starts, which fails the workflow. So no push and no pull request starts this
+# one. test.yml vets and builds the code for macOS on Linux.
 name: macOS
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -23,8 +16,6 @@ jobs:
   unit:
     name: Unit (macos-latest)
     runs-on: macos-latest
-    # a failure of the tests here does not fail the workflow either
-    continue-on-error: true
     timeout-minutes: 30
     steps:
       - name: Check out

@@ -76,10 +76,12 @@ A push of a version tag publishes a GitHub release (D39). Make and push a tag
 only when the maintainers say so.
 
 1. Make sure that CI passed on the commit.
-2. Write the message of the tag to a file outside the repository. The first
+2. Test on macOS, because CI does not (D40). Start the macOS workflow by hand
+   on the Actions page of GitHub, or run `go test ./...` on a Mac.
+3. Write the message of the tag to a file outside the repository. The first
    line is the version and a summary, as in `v0.4.6, CI no longer fails`. After
    an empty line, write the notes of the release in Markdown.
-3. Make the tag with `git tag -a --cleanup=whitespace -F <file> <version>
+4. Make the tag with `git tag -a --cleanup=whitespace -F <file> <version>
    <commit>`. Without `--cleanup=whitespace`, git deletes each Markdown heading.
-4. Push the tag with `git push origin <version>`.
-5. Make sure that the Release workflow passed on GitHub.
+5. Push the tag with `git push origin <version>`.
+6. Make sure that the Release workflow passed on GitHub.

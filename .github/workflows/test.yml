@@ -1,9 +1,11 @@
-# Tests oracle on every push and pull request. See D7 and D38 in docs/PLAN.md.
+# Tests oracle on every push and pull request. See D7, D38 and D40 in
+# docs/PLAN.md.
 #
 # The unit job runs on Linux and Windows, because the driver is pure Go and a
 # consumer builds it on each of them. It opens no database connection.
-# macos.yml runs it on macOS, in a workflow of its own, because GitHub often
-# has no macOS runner free and then cancels the job.
+# The Linux job also vets and builds the code for macOS. It runs no test there:
+# macos.yml does, and it starts by hand, because GitHub often has no macOS
+# runner free and then cancels the job.
 #
 # The oracle job runs the integration tests against every Oracle release that
 # dbmeta knows about. dbrun, the tool of dbmeta, starts each release as a
@@ -68,6 +70,18 @@ jobs:
 
       - name: Vet
         run: go vet ./...
+
+      # the driver has no cgo code, so Linux can check all of it
+      - name: Vet and build for macOS
+        if: runner.os == 'Linux'
+        env:
+          CGO_ENABLED: "0"
+          GOOS: darwin
+        run: |
+          for arch in amd64 arm64; do
+            GOARCH=$arch go vet ./...
+            GOARCH=$arch go build ./...
+          done
 
       - name: Test
         env:
