@@ -1,6 +1,7 @@
 package types
 
 import (
+	"bytes"
 	"fmt"
 	"uuid"
 )
@@ -48,6 +49,11 @@ func (raw *Raw) SetValue(input any) error {
 	return nil
 }
 
+// Scan sets the RAW to input. It copies a []byte, because the driver owns the
+// bytes that database/sql passes to a Scanner.
 func (raw *Raw) Scan(input any) error {
+	if b, ok := input.([]byte); ok {
+		input = bytes.Clone(b)
+	}
 	return raw.SetValue(input)
 }

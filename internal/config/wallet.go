@@ -37,6 +37,10 @@ type WalletCredential struct {
 	password string
 }
 
+// maxCredentials is the highest number of a credential that the reader takes,
+// which bounds the memory that one number can ask for.
+const maxCredentials = 1 << 16
+
 // NewWallet create new Wallet object from file path
 func NewWallet(filePath string) (*Wallet, error) {
 	ret := new(Wallet)
@@ -70,7 +74,7 @@ func (w *Wallet) read() error {
 // This is the internal implementation used by both file-based and reader-based loading.
 func (w *Wallet) readFromBytes(fileData []byte) error {
 	// Check minimum size for wallet header
-	if len(fileData) < 12 {
+	if len(fileData) < 13 {
 		return errors.New("wallet data too small")
 	}
 
@@ -102,6 +106,9 @@ func (w *Wallet) readFromBytes(fileData []byte) error {
 	if num3 == 5 {
 	} else if num3 == 6 {
 		index++
+		if len(fileData)-index < 16 {
+			return errors.New("invalid Wallet header: the AES key is cut short")
+		}
 		rgbKey := fileData[index : index+16]
 		index += 16
 		blk, err := aes.NewCipher(rgbKey)
@@ -109,13 +116,20 @@ func (w *Wallet) readFromBytes(fileData []byte) error {
 			return err
 		}
 		dec := cipher.NewCBCDecrypter(blk, []byte{192, 52, 216, 49, 28, 2, 206, 248, 81, 240, 20, 75, 129, 237, 75, 242})
-		passwordLen := int(size) - 1 - 16
+		// size counts the kind of the password and the key too
+		passwordLen := int64(size) - 1 - 16
+		if passwordLen <= 0 || passwordLen%aes.BlockSize != 0 || passwordLen > int64(len(fileData)-index) {
+			return fmt.Errorf("invalid Wallet header: size %d", size)
+		}
 		w.password = make([]byte, passwordLen)
-		dec.CryptBlocks(w.password, fileData[index:index+passwordLen])
-		index += passwordLen
+		dec.CryptBlocks(w.password, fileData[index:index+int(passwordLen)])
+		index += int(passwordLen)
 		if autoLoginLocal {
 			hostname, _ := os.Hostname()
 			currentUser := getCurrentUser()
+			if currentUser == nil {
+				return errors.New("can't read Wallet with auto login local properties: the current user is unknown")
+			}
 			if idx := strings.Index(hostname, "."); idx != -1 {
 				hostname = hostname[:idx]
 			}
@@ -130,6 +144,9 @@ func (w *Wallet) readFromBytes(fileData []byte) error {
 		}
 	} else if num3 == 0x35 {
 		index++
+		if len(fileData)-index < 16+0x30 {
+			return errors.New("invalid Wallet header: the DES key or password is cut short")
+		}
 		rgbKey, err := hex.DecodeString(string(fileData[index : index+16]))
 		if err != nil {
 			return err
@@ -189,7 +206,7 @@ func (w *Wallet) readPKCS12(data []byte) error {
 func (w *Wallet) readCredentials(input []byte) error {
 	w.Certificates = nil
 	w.credentials = nil
-	if input[1] == 130 {
+	if len(input) >= 4 && input[1] == 130 {
 		num2 := int(input[2])*256 + int(input[3])
 		if len(input) < num2+4 {
 			num3 := num2 + 4 - len(input)
@@ -256,6 +273,10 @@ func (w *Wallet) readCredentials(input []byte) error {
 			length, err = strconv.Atoi(matches[2])
 			if err != nil {
 				continue
+			}
+
+			if length < 1 || length > maxCredentials {
+				return fmt.Errorf("invalid Wallet: credential %s", temp3.Id)
 			}
 
 			for len(w.credentials) < length {

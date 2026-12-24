@@ -612,7 +612,7 @@ func (session *Session) WriteRPC(start, end bool) error {
 		return session.writePacket(pck)
 	}
 
-	segmentLen := int(session.Context.SessionDataUnit - 64)
+	segmentLen := int(session.Context.SessionDataUnit - dataUnitReserve)
 	offset := 0
 	if size > segmentLen {
 		segment := make([]byte, segmentLen)
@@ -838,25 +838,49 @@ func (session *Session) readAll(size int) error {
 	return nil
 }
 
-// readPacketData
+const (
+	// headerLength is the length of the header of a packet.
+	headerLength = 8
+
+	// maxPacketLength is the longest packet that the driver reads. It is the
+	// session data unit that the driver asks for, and the longest that Oracle
+	// has.
+	maxPacketLength = 0x200000
+
+	// dataUnitReserve is how much shorter than the session data unit the data
+	// of a packet is.
+	dataUnitReserve = 64
+
+	// maxResends is how many times in a row the server can ask for the last
+	// packets again.
+	maxResends = 5
+)
+
+// readPacketData reads the next packet into lastPacket. When a timeout cut
+// the last read, it reads the rest of that packet.
 func (session *Session) readPacketData() error {
 	var err error
 	if session.remainingBytes > 0 {
+		// the timeout can come inside the header, and then the body is
+		// still to be read. go-ora took the header as the whole packet
+		inHeader := session.lastPacket.Len() < headerLength
 		err = session.readAll(session.remainingBytes)
 		if err != nil {
 			return err
 		}
-		session.remainingBytes = 0
-		return nil
-	}
-	session.lastPacket.Reset()
-	err = session.readAll(8)
-	if err != nil {
-		// if remaining bytes = 8 means no data read so make it 0
-		if session.remainingBytes == 8 {
-			session.remainingBytes = 0
+		if !inHeader {
+			return nil
 		}
-		return err
+	} else {
+		session.lastPacket.Reset()
+		err = session.readAll(headerLength)
+		if err != nil {
+			// no byte came, so the next read starts a new packet
+			if session.remainingBytes == headerLength {
+				session.remainingBytes = 0
+			}
+			return err
+		}
 	}
 	head := session.lastPacket.Bytes()
 	var length uint32
@@ -866,8 +890,10 @@ func (session *Session) readPacketData() error {
 	} else {
 		length = uint32(binary.BigEndian.Uint16(head))
 	}
-	length -= 8
-	err = session.readAll(int(length))
+	if length < headerLength || length > maxPacketLength {
+		return fmt.Errorf("invalid packet length %d", length)
+	}
+	err = session.readAll(int(length - headerLength))
 	if err != nil {
 		return err
 	}
@@ -877,6 +903,12 @@ func (session *Session) readPacketData() error {
 
 // read a packet from network stream
 func (session *Session) readPacket() (packet, error) {
+	return session.readPacketAfter(0)
+}
+
+// readPacketAfter reads a packet after the server asked resends times in a
+// row for the last packets again.
+func (session *Session) readPacketAfter(resends int) (packet, error) {
 	var err error
 	err = session.readPacketData()
 	if err != nil {
@@ -887,6 +919,9 @@ func (session *Session) readPacket() (packet, error) {
 	flag := packetData[5]
 	switch pckType {
 	case RESEND:
+		if resends == maxResends {
+			return nil, fmt.Errorf("server asked for the last packets again more than %d times", maxResends)
+		}
 		if session.Context.connConfig.SSL && flag&8 != 0 {
 			session.negotiate()
 			session.reader = bufio.NewReaderSize(session.sslConn, readBufferSize)
@@ -916,7 +951,7 @@ func (session *Session) readPacket() (packet, error) {
 		if err != nil {
 			return nil, err
 		}
-		return session.readPacket()
+		return session.readPacketAfter(resends + 1)
 	case ACCEPT:
 		// packet constructors return nil on malformed input; without this
 		// check the typed-nil interface passes the caller's type assertion
@@ -937,7 +972,7 @@ func (session *Session) readPacket() (packet, error) {
 		if pck == nil {
 			return nil, fmt.Errorf("invalid redirect packet received from server")
 		}
-		dataLen := binary.BigEndian.Uint16(packetData[8:])
+		dataLen := int(binary.BigEndian.Uint16(packetData[8:]))
 		var data string
 		if uint16(pck.length) <= pck.dataOffset {
 			if err := session.readPacketData(); err != nil {
@@ -950,6 +985,9 @@ func (session *Session) readPacket() (packet, error) {
 			}
 			data = string(dataPck.buffer)
 		} else {
+			if len(packetData) < 10+dataLen {
+				return nil, errors.New("invalid redirect packet received from server")
+			}
 			data = string(packetData[10 : 10+dataLen])
 		}
 		length := strings.Index(data, "\x00")

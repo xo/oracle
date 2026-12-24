@@ -963,7 +963,14 @@ func (conn *Conn) ExecContext(ctx context.Context, query string, args []driver.N
 
 func (conn *Conn) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
 	if query == wrapResultset {
-		return args[0].Value.(driver.Rows), nil
+		if len(args) != 1 {
+			return nil, fmt.Errorf("WrapRefCursor: expected 1 argument, got %d", len(args))
+		}
+		rows, ok := args[0].Value.(driver.Rows)
+		if !ok {
+			return nil, fmt.Errorf("WrapRefCursor: unsupported data type %T", args[0].Value)
+		}
+		return rows, nil
 	}
 	stmt := NewStmt(query, conn)
 	stmt.autoClose = true

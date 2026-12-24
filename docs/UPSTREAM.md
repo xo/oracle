@@ -31,10 +31,16 @@ sijms/go-ora#814 and sijms/go-ora#815, and neither names a fault that this
 code has. On 2026-12-17 upstream merged sijms/go-ora#734 into `master`, at
 `832a8a6`, and made no release.
 
+The list was read again on 2026-12-25, for 1 new issue and 6 new pull
+requests, from sijms/go-ora#816 to sijms/go-ora#822. This code already had the
+fix for the issue. Four of the pull requests name faults that this code had,
+and each fault is fixed here in its own code, with a test that failed before
+the fix.
+
 ## Fixed here and not upstream
 
 This section is the ledger of the faults that this driver fixed and that
-go-ora still has, as its `master` branch was on 2026-12-18. A fault that this
+go-ora still has, as its `master` branch was on 2026-12-25. A fault that this
 project found with no upstream issue is not in it. When upstream fixes one of
 these in `v3`, move its issue to the last list.
 
@@ -51,6 +57,10 @@ the `v2` code only, and the `v3` code of `master` still has the fault:
 | sijms/go-ora#787 | `Stmt.write` writes the row count of an execute again in 2 bytes. sijms/go-ora#788 changed `v2/command.go` only |
 | sijms/go-ora#808 | The fetch writes the cursor and the row count in 2 bytes. sijms/go-ora#809 changed `v2` only |
 | sijms/go-ora#771 | sijms/go-ora#770 decodes XMLType by its flag bits in `v2` only |
+| sijms/go-ora#816 | `BasicRead` still reads a value for a `NUMBER` of length 0. sijms/go-ora#817 changed `v2/parameter.go` only |
+
+These have no issue. An open pull request names each one, and its fix for `v3`
+is not in `master`: sijms/go-ora#818, #819, #820 and #821.
 
 These are fixed both here and on `master`, in `v3`, but in no release:
 sijms/go-ora#757, #765, #767, #769, #785, #786, #793 and #798.
@@ -75,6 +85,7 @@ gone. `TestLongPassword` holds #774.
 | sijms/go-ora#791 | A `NUMBER` from 1E-130 to below 1E-128 reads as 0 | `isZero` takes only the single byte 0x80 as zero. `TestEncodeDecimal` decodes `80 02` as 1E-130, and `TestNumberBounds` reads 1E-130 from the server |
 | sijms/go-ora#810 | A query of an object or a VARRAY column that `RegisterType` did not register panics, in `v2.9.0` | This driver returns `no parameter coder registered for name` and the name of the type, and the connection stays usable. `TestUnregisteredObject` holds it, on 19c and 26ai in each LOB mode. The issue also asks for a value that names the type, so that a generic tool can read the rest of the row. This driver does not give one |
 | sijms/go-ora#811 | A NULL `XMLTYPE` fails with `invalid size for GetInt64`, in `v2.9.0` | `TestXMLType` reads a NULL XMLType as NULL, on 19c and 26ai in each LOB mode |
+| sijms/go-ora#816 | A `NUMBER` column of length 0, as `TO_NUMBER(NULL)` gives, puts the columns after it out of step, in `v2.9.0` and `v3` | The fix of sijms/go-ora#776 reads no bytes for it. `TestUntypedNullRow` holds the queries of the issue, on 11g and 26ai |
 
 ## Faults to fix
 
@@ -269,3 +280,9 @@ the verdict on each of the rest, and none comes in without the maintainers
 | sijms/go-ora#813 | Reads a buffered byte with no allocation, in `v2` | Skip. `v2` only. A benchmark of this code comes first, as for sijms/go-ora#800 |
 | sijms/go-ora#814 | Keeps the name `CLOB` for an inline CLOB that sijms/go-ora#768 defines in the national charset, and checks for a nil `tcpNego` there | Not needed. The fix for sijms/go-ora#769 here also defines an inline CLOB in AL16UTF16, but `databaseTypeName` names the type when the column is described, before the define changes its charset form. The define reads `nStrConv`, which it checks for nil. `TestColumnType` reads a `CLOB` as `CLOB` with `LOB FETCH=INLINE`, the default, on every release in CI |
 | sijms/go-ora#815 | Makes `go build ./...` pass in the root module of go-ora, and prints the server of a wallet error as `addr:port` | Not needed. The build fixes are for the modules and examples of go-ora. `internal/config/connect_config.go` already prints the address and port of the server |
+| sijms/go-ora#817 | Reads no value for a `NUMBER` of length 0, for sijms/go-ora#816 | Not needed. `v2` only, and `BasicRead` does so already |
+| sijms/go-ora#818 | Returns an error when the query text of `WrapRefCursor` runs with arguments that are not rows | Not applied. The fault, a panic, is fixed here in its own code. `TestWrapResultsetArgs` holds it |
+| sijms/go-ora#819 | Bounds the lengths that a wallet names, its size and the rounds of its key derivation | Not applied. A wallet that is cut short or names a wrong length panicked, and it returns an error now. `TestTruncatedWallet`, `TestWalletCredentialsMalformed` and `TestDecryptMalformed` hold it. The limits on the size of the file and on the rounds are not taken, because the wallet is a file of the caller. A password of 31 characters or more did not open an `ewallet.p12` that uses PBE-SHA1-3DES. The pull request fixes 31 characters alone, and this code takes any length. `TestWalletPassword` holds it, with files that OpenSSL wrote |
+| sijms/go-ora#820 | Bounds the lengths in a TNS packet and the number of resends, and unlocks each mutex with `defer` | Not applied. A wrong length made the driver panic or ask for 4 GiB, a data unit of 64 bytes or less made a write loop, and a timeout inside the header of a packet lost the packet. Each is fixed here in its own code, and so is the limit of 5 resends in a row. `internal/tns/packet_bounds_test.go` holds them. The change to `defer` fixes no fault |
+| sijms/go-ora#821 | Copies the bytes that `Raw` and `Blob` scan | Not applied. `Scan` kept the bytes of the caller, and it copies them now. `TestScanCopiesBytes` holds it |
+| sijms/go-ora#822 | Closes a test function, so that the tests of the `v2` converters compile | Skip. `v2` only |

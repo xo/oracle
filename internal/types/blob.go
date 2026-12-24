@@ -1,6 +1,7 @@
 package types
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 )
@@ -55,6 +56,11 @@ func (blob *Blob) Read(ctx context.Context) error {
 	blob.bValue, err = blob.ReadFromPos(ctx, 0)
 	return err
 }
+
+// Scan sets the BLOB to src. It copies a []byte, as Raw.Scan does.
 func (blob *Blob) Scan(src any) error {
+	if b, ok := src.([]byte); ok {
+		src = bytes.Clone(b)
+	}
 	return blob.SetValue(src)
 }

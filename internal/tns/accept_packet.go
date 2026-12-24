@@ -38,10 +38,10 @@ func newAcceptPacketFromData(packetData []byte, config *config.ConnectionConfig)
 	if len(packetData) < 32 {
 		return nil
 	}
-	reconAddStart := binary.BigEndian.Uint16(packetData[28:])
-	reconAddLen := binary.BigEndian.Uint16(packetData[30:])
+	reconAddStart := int(binary.BigEndian.Uint16(packetData[28:]))
+	reconAddLen := int(binary.BigEndian.Uint16(packetData[30:]))
 	reconAdd := ""
-	if reconAddStart != 0 && reconAddLen != 0 && uint16(len(packetData)) > (reconAddStart+reconAddLen) {
+	if reconAddStart != 0 && reconAddLen != 0 && len(packetData) >= reconAddStart+reconAddLen {
 		reconAdd = string(packetData[reconAddStart:(reconAddStart + reconAddLen)])
 	}
 	// servers speaking TNS versions below 315 (e.g. Oracle 11g) send a 32-byte
@@ -72,17 +72,23 @@ func newAcceptPacketFromData(packetData []byte, config *config.ConnectionConfig)
 			GotReset:            false,
 		},
 		dataOffset: binary.BigEndian.Uint16(packetData[20:]),
-		length:     uint32(binary.BigEndian.Uint16(packetData)),
+		length:     uint32(len(packetData)),
 		packetType: PacketType(packetData[4]),
 		flag:       packetData[5],
 	}
 	pck.sessionCtx.FastAuthEnabled = pck.sessionCtx.NegotiatedOptions2&0x10000000 != 0
 	pck.sessionCtx.EODDAFlagEnabled = pck.sessionCtx.NegotiatedOptions2&0x2000000 != 0
+	if int(pck.dataOffset) > len(packetData) {
+		return nil
+	}
 	pck.buffer = packetData[int(pck.dataOffset):]
 	if pck.sessionCtx.Version >= 319 && pck.length >= (45+16) {
 		pck.sessionCtx.UUID = packetData[45 : 45+16]
 	}
 	if pck.sessionCtx.Version >= 315 {
+		if len(packetData) < 40 {
+			return nil
+		}
 		pck.sessionCtx.SessionDataUnit = binary.BigEndian.Uint32(packetData[32:])
 		pck.sessionCtx.TransportDataUnit = binary.BigEndian.Uint32(packetData[36:])
 	}
@@ -92,6 +98,11 @@ func newAcceptPacketFromData(packetData []byte, config *config.ConnectionConfig)
 	}
 	if pck.sessionCtx.TransportDataUnit < pck.sessionCtx.SessionDataUnit {
 		pck.sessionCtx.SessionDataUnit = pck.sessionCtx.TransportDataUnit
+	}
+	// WriteRPC sends dataUnitReserve bytes less than the unit in each packet,
+	// so a unit that is not longer never sends anything
+	if pck.sessionCtx.SessionDataUnit <= dataUnitReserve {
+		return nil
 	}
 	if binary.BigEndian.Uint16(packetData[18:]) != uint16(len(pck.buffer)) {
 		return nil

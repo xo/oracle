@@ -467,3 +467,14 @@ its tests, and a pull request still fails (`9f2802e`, D38). The read of
 sijms/go-ora of the same day found no new issue, and neither sijms/go-ora#814
 nor sijms/go-ora#815 names a fault of this driver. The maintainers had
 `9f2802e` tagged v0.4.6 and released on GitHub on 2026-12-18.
+
+On 2026-12-25 the maintainers asked for the triage of sijms/go-ora#816 to
+sijms/go-ora#822, and for documents that name no maintainer. Every document now
+says "the maintainers". This code already had the fix for sijms/go-ora#816.
+sijms/go-ora#818 to sijms/go-ora#821 name faults that it had, and each is fixed
+here in its own code. A malformed TNS packet or wallet returns an error, where
+it panicked or asked for 4 GiB. A timeout inside the header of a packet no
+longer loses the packet. `Raw` and `Blob` copy the bytes that they scan. A
+wallet password of 31 characters or more now opens an `ewallet.p12` that uses
+PBE-SHA1-3DES. `docs/UPSTREAM.md` holds the verdict on each. The suite passed
+on 26ai and 11g.

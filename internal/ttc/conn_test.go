@@ -75,3 +75,26 @@ func TestResetSessionMethod(t *testing.T) {
 		t.Errorf("Expected driver.ErrBadConn on bad connection, got: %v", err)
 	}
 }
+
+// TestWrapResultsetArgs runs the query text that WrapRefCursor uses with
+// arguments that are not the rows of a cursor, which panicked. It is the
+// fault that sijms/go-ora#818 names.
+func TestWrapResultsetArgs(t *testing.T) {
+	want := &Rows{}
+	for _, test := range []struct {
+		name string
+		args []driver.NamedValue
+		ok   bool
+	}{
+		{"no argument", nil, false},
+		{"NULL", []driver.NamedValue{{Value: nil}}, false},
+		{"a string", []driver.NamedValue{{Value: "x"}}, false},
+		{"two arguments", []driver.NamedValue{{Value: want}, {Value: want}}, false},
+		{"rows", []driver.NamedValue{{Value: want}}, true},
+	} {
+		rows, err := new(Conn).QueryContext(t.Context(), wrapResultset, test.args)
+		if (err == nil) != test.ok || test.ok && rows != driver.Rows(want) {
+			t.Errorf("%s: got %v, %v", test.name, rows, err)
+		}
+	}
+}

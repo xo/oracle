@@ -76,18 +76,8 @@ func (algo *shaWithTripleDESCBC) create() error {
 	hashKey1 := produceHash(bytes.Repeat([]byte{1}, 64), to3, to2, algo.iteration)
 	algo.iv = append(make([]byte, 0), produceHash(bytes.Repeat([]byte{2}, 64), to3, to2, algo.iteration)[:8]...)
 	to1 := fillWithRepeats(hashKey1, 64)
-	num3 := 1
-	num4 := 1
-	num5 := 64
-	for num5 > 0 {
-		num5--
-		num6 := num3 + int(to2[num5]) + int(to1[num5])
-		to2[num5] = uint8(num6)
-		num3 = num6 >> 8
-		num7 := num4 + int(to3[num5]) + int(to1[num5])
-		to3[num5] = uint8(num7)
-		num4 = num7 >> 8
-	}
+	addToBlocks(to2, to1)
+	addToBlocks(to3, to1)
 	hashKey2 := produceHash(bytes.Repeat([]byte{1}, 64), to3, to2, algo.iteration)
 	key := append(hashKey1, hashKey2[:4]...)
 	var err error

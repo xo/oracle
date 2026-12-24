@@ -6,6 +6,7 @@ import (
 	"crypto/cipher"
 	"encoding/asn1"
 	"encoding/binary"
+	"errors"
 	"unicode/utf16"
 )
 
@@ -21,19 +22,32 @@ var (
 	oidAES256CBC      = asn1.ObjectIdentifier([]int{2, 16, 840, 1, 101, 3, 4, 1, 42})
 )
 
+// fillWithRepeats repeats input up to the next multiple of v bytes, as PKCS #12
+// does for a salt and a password. An empty input stays empty. go-ora added a
+// block to an input that was a multiple already, so a password of 31
+// characters gave a wrong key.
 func fillWithRepeats(input []byte, v int) []byte {
-	output := append(make([]byte, 0, v), input...)
-	size := v - (len(input) % v)
-	if size != v {
-		for size >= len(input) {
-			output = append(output, input...)
-			size -= len(input)
-		}
-	}
-	if size > 0 {
-		output = append(output, input[:size]...)
+	size := (len(input) + v - 1) / v * v
+	output := make([]byte, 0, size)
+	for len(output) < size {
+		output = append(output, input[:min(len(input), size-len(output))]...)
 	}
 	return output
+}
+
+// addToBlocks adds b and 1 to each block of input, as big endian numbers of
+// the length of b, as PKCS #12 does between two rounds of a derivation. go-ora
+// did so for the first block alone, so a password over 31 characters gave a
+// wrong key.
+func addToBlocks(input, b []byte) {
+	for ; len(input) >= len(b); input = input[len(b):] {
+		carry := 1
+		for i := len(b) - 1; i >= 0; i-- {
+			carry += int(input[i]) + int(b[i])
+			input[i] = uint8(carry)
+			carry >>= 8
+		}
+	}
 }
 
 func convertToBigEndianUtf16(input []byte) []byte {
@@ -65,6 +79,12 @@ func produceHash(buff1, buff2, buff3 []byte, iter int) []byte {
 func decrypt(algo walletAlgorithm, input []byte) ([]byte, error) {
 	blk := algo.getBlock()
 	iv := algo.getIV()
+	if len(iv) != blk.BlockSize() {
+		return nil, errors.New("invalid Wallet: wrong length of the initialization vector")
+	}
+	if len(input) == 0 || len(input)%blk.BlockSize() != 0 {
+		return nil, errors.New("invalid Wallet: the encrypted data is not whole blocks")
+	}
 	cbc := cipher.NewCBCDecrypter(blk, iv)
 	output := make([]byte, len(input))
 	cbc.CryptBlocks(output, input)

@@ -25,7 +25,8 @@ import (
 // named for its issue, against a live server.
 
 // TestUntypedNullRow is sijms/go-ora#776: a query whose only columns are
-// NULL returned no row and no error.
+// NULL returned no row and no error. It is also sijms/go-ora#816: a NUMBER of
+// length 0, as TO_NUMBER(NULL) gives, put the columns after it out of step.
 func TestUntypedNullRow(t *testing.T) {
 	db := openLive(t)
 	tests := []struct {
@@ -38,6 +39,10 @@ func TestUntypedNullRow(t *testing.T) {
 		{"SELECT CASE WHEN 1=0 THEN 0 END a, NULL b FROM dual CONNECT BY LEVEL <= 3", [][]any{{nil, nil}, {nil, nil}, {nil, nil}}},
 		{"SELECT 'x' b, NULL a FROM dual", [][]any{{"x", nil}}},
 		{"SELECT NULL a FROM dual WHERE 1=0", nil},
+		{"SELECT TO_NUMBER(NULL) a FROM dual", [][]any{{nil}}},
+		{"SELECT TO_NUMBER(NULL) a, 'x' b FROM dual", [][]any{{nil, "x"}}},
+		{"SELECT 'x' b, TO_NUMBER(NULL) + 0 a FROM dual", [][]any{{"x", nil}}},
+		{"SELECT TO_NUMBER(NULL) a, 'x' b FROM dual CONNECT BY LEVEL <= 3", [][]any{{nil, "x"}, {nil, "x"}, {nil, "x"}}},
 	}
 	for _, test := range tests {
 		rows, err := db.QueryContext(t.Context(), test.query)
