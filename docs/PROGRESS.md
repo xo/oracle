@@ -478,3 +478,8 @@ longer loses the packet. `Raw` and `Blob` copy the bytes that they scan. A
 wallet password of 31 characters or more now opens an `ewallet.p12` that uses
 PBE-SHA1-3DES. `docs/UPSTREAM.md` holds the verdict on each. The suite passed
 on 26ai and 11g.
+
+CI passed on `036ff30` on every release, and the maintainers had it tagged
+v0.4.7 on 2026-12-25. The release on GitHub is not published yet.
+`.github/workflows/release.yml` publishes the release of each later tag (D39).
+It has not run yet.

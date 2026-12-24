@@ -69,3 +69,17 @@ nothing. `TestSkillsAreCopies` fails on a link and when the two folders differ.
 
 `.claude/settings.local.json` holds the Claude Code permissions of one person.
 The `.gitignore` ignores it.
+
+## Releasing
+
+A push of a version tag publishes a GitHub release (D39). Make and push a tag
+only when the maintainers say so.
+
+1. Make sure that CI passed on the commit.
+2. Write the message of the tag to a file outside the repository. The first
+   line is the version and a summary, as in `v0.4.6, CI no longer fails`. After
+   an empty line, write the notes of the release in Markdown.
+3. Make the tag with `git tag -a --cleanup=whitespace -F <file> <version>
+   <commit>`. Without `--cleanup=whitespace`, git deletes each Markdown heading.
+4. Push the tag with `git push origin <version>`.
+5. Make sure that the Release workflow passed on GitHub.

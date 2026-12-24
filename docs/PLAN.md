@@ -47,6 +47,7 @@ conclusion.
 | [D36](#d36-the-first-tag-is-v010) | Decided |
 | [D37](#d37-a-uuid-binds-as-a-raw16-and-a-raw16-scans-as-bytes) | Decided |
 | [D38](#d38-macos-and-a-server-that-does-not-start-do-not-fail-ci) | Decided. Amends D7 |
+| [D39](#d39-a-workflow-publishes-the-release-of-a-tag) | Decided |
 
 ## Purpose
 
@@ -582,6 +583,22 @@ fails its own setup failed it on 2026-12-11 (23ai) and on a push of 2026-12-15
   the server log and skips the tests. On a pull request, it still fails the
   job, so that a review does not miss tests that did not run. The maintainers
   extended this from the nightly run to a push on 2026-12-18.
+
+## D39. A workflow publishes the release of a tag
+
+Status: Decided.
+
+The maintainers decided on 2026-12-25 that `.github/workflows/release.yml`
+publishes the GitHub release when a version tag is pushed. The machines that
+the work is done on then need no credential that can write to GitHub, other
+than the key that pushes. The approval of the push is the approval of the
+release.
+
+- The title of the release is the tag, and the notes are the message of the
+  tag. `CONTRIBUTING.md` says how to write it.
+- A lightweight tag has no message, so the workflow fails on one.
+- The workflow must be in the commit that the tag names. A run by hand
+  publishes an older tag.
 
 ## Open questions
 

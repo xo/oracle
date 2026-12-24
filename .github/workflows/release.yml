@@ -1,0 +1,45 @@
+# Publishes the GitHub release of a version tag. See D39 in docs/PLAN.md.
+#
+# The title is the tag, and the notes are the message of the tag, without its
+# first line when more follows. CONTRIBUTING.md says how to write the tag. A
+# run by hand publishes a tag that exists already.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to publish, which exists already
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publish the release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      # the checkout can replace an annotated tag with its commit, so this
+      # fetches the tag again. A lightweight tag has no message, and fails.
+      - name: Publish
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          if [ "$(git cat-file -t "refs/tags/$TAG")" != tag ]; then
+            echo "$TAG is not an annotated tag"
+            exit 1
+          fi
+          notes="$RUNNER_TEMP/notes.md"
+          git for-each-ref --format='%(contents:body)' "refs/tags/$TAG" > "$notes"
+          if ! grep -q '[^[:space:]]' "$notes"; then
+            git for-each-ref --format='%(contents:subject)' "refs/tags/$TAG" > "$notes"
+          fi
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$notes"
