@@ -4,6 +4,9 @@
 # GitHub often has no macOS runner free, and then it cancels the job before it
 # starts, which fails the workflow. So no push and no pull request starts this
 # one. test.yml vets and builds the code for macOS on Linux.
+#
+# The runner is an Intel one, because GitHub is short of arm64 macOS runners. No
+# test runs on Apple silicon.
 name: macOS
 
 on:
@@ -14,8 +17,8 @@ permissions:
 
 jobs:
   unit:
-    name: Unit (macos-latest)
-    runs-on: macos-latest
+    name: Unit (macos-15-intel)
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - name: Check out

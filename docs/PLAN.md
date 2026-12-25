@@ -617,6 +617,11 @@ although the Test workflow passed.
 - A CI run that passes does not say that the tests pass on macOS. Run them
   there before a release.
 
+The maintainers decided on 2026-12-26 that the macOS workflow runs on
+`macos-15-intel`, because GitHub is always short of arm64 macOS runners. No test
+runs on Apple silicon any more. The unit job on Linux still vets and builds the
+code for `arm64`.
+
 ## Open questions
 
 None.
