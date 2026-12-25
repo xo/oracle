@@ -480,10 +480,16 @@ PBE-SHA1-3DES. `docs/UPSTREAM.md` holds the verdict on each. The suite passed
 on 26ai and 11g.
 
 CI passed on `036ff30` on every release, and the maintainers had it tagged
-v0.4.7 on 2026-12-25. The release on GitHub is not published yet.
-`.github/workflows/release.yml` publishes the release of each later tag (D39).
-It has not run yet.
+v0.4.7 on 2026-12-25. `.github/workflows/release.yml` publishes the release of
+each later tag (D39).
 
 The macOS workflow failed on `036ff30`, because GitHub had no runner for it, so
-v0.4.7 is not tested on macOS. `macos.yml` now starts by hand only, and the
-unit job on Linux vets and builds the code for macOS (D40).
+v0.4.7 was tagged with no test on macOS. `macos.yml` now starts by hand only,
+and the unit job on Linux vets and builds the code for macOS (D40).
+
+The unit tests of v0.4.7 then passed on macOS 15.8.3 on x86_64, with the race
+detector too. No test ran on Apple silicon, for which Linux vets and builds the
+code. CI passed on `fcfe8d7`, which holds the same Go code. The maintainers had
+it tagged v0.4.8 on 2026-12-25, and the Release workflow published it on
+GitHub, in its first run. Its notes hold the fixes of v0.4.7, which has no
+release of its own on GitHub.
